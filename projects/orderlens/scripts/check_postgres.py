@@ -315,6 +315,17 @@ def main() -> None:
         raise AssertionError("PostgreSQL이 GBP 소수 금액·지역 시각을 보존하지 못했습니다.")
 
     synthetic_sha256 = "b" * 64
+    with TestClient(app, headers={"X-API-Key": "orderlens-postgres-ci-key"}) as client:
+        response = client.get("/v1/retail/summary", params={
+            "country": "United Kingdom", "start_at_local": "2010-12-01T00:00:00",
+            "end_at_local_exclusive": "2010-12-02T00:00:00",
+        })
+        response.raise_for_status()
+        assert response.json()["line_count"] == 1
+        assert response.json()["quantity"] == 2
+        assert response.json()["signed_line_amount"] == "2.500000"
+        assert response.json()["currency"] == "GBP"
+        print("retail API: PostgreSQL cancellation excluded, GBP 2.500000 preserved")
     engine = make_engine(database_url)
     try:
         with engine.begin() as connection:

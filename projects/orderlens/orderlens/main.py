@@ -11,7 +11,7 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request, Security
 from fastapi.responses import JSONResponse
 from fastapi.security import APIKeyHeader
-from pydantic import AwareDatetime
+from pydantic import AwareDatetime, NaiveDatetime
 from sqlalchemy import select, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
@@ -25,6 +25,7 @@ from orderlens.health import readiness
 from orderlens.ingestion import ingest, run_summary
 from orderlens.migrations import require_current_schema
 from orderlens.models import IngestionRun
+from orderlens.retail_analytics import RetailQueryError, RetailSummary, retail_summary
 from orderlens.retrieval import BM25Index
 from orderlens.retrieval_policy import BM25AbstentionPolicy
 from orderlens.schemas import (
@@ -127,6 +128,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                             content=result)
 
     router = APIRouter(prefix="/v1", dependencies=[Depends(require_api_key)])
+
+    @router.get("/retail/summary", tags=["retail"], response_model=RetailSummary)
+    def get_retail_summary(
+        session: Db,
+        country: Annotated[str, Query(min_length=1, max_length=120)],
+        start_at_local: NaiveDatetime,
+        end_at_local_exclusive: NaiveDatetime,
+    ):
+        """취소 행 제외, 원천 지역 시각 [시작, 종료), GBP 금액은 문자열로 반환합니다."""
+        try:
+            return retail_summary(session, country, start_at_local, end_at_local_exclusive)
+        except RetailQueryError as error:
+            raise HTTPException(422, str(error)) from error
 
     @router.post("/ingestions", tags=["ingestion"])
     def ingest_orders(payload: IngestRequest, session: Db):
