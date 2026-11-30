@@ -1,5 +1,6 @@
 """임시 Uvicorn 서버의 실제 HTTP 경로를 확인하고 종료합니다."""
 
+import csv
 import http.client
 import json
 import os
@@ -11,8 +12,11 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import urlencode
 
+from orderlens.db import make_engine
 from orderlens.grounded_answer import contract_errors
 from orderlens.migrations import upgrade_database
+from orderlens.retail import COLUMNS, transform_file
+from orderlens.retail_db import run_retail_load
 from scripts.generate_demo import AS_OF, generate_rows
 
 
@@ -76,6 +80,20 @@ def main():
         environment["ORDERLENS_DATABASE_URL"] = f"sqlite:///{directory}/http.db"
         environment["ORDERLENS_API_KEY"] = "orderlens-http-smoke-key"
         upgrade_database(environment["ORDERLENS_DATABASE_URL"])
+        source = Path(directory) / "retail.csv"
+        with source.open("w", newline="", encoding="utf-8") as stream:
+            writer = csv.DictWriter(stream, fieldnames=COLUMNS)
+            writer.writeheader()
+            writer.writerow({"InvoiceNo": "SMOKE", "StockCode": "ITEM", "Description": "fixture",
+                             "Quantity": "2", "InvoiceDate": "06/01/2011 12:00",
+                             "UnitPrice": "1.25", "CustomerID": "", "Country": "Germany"})
+        processed = Path(directory) / "processed"
+        transform_file(source, processed)
+        engine = make_engine(environment["ORDERLENS_DATABASE_URL"])
+        try:
+            run_retail_load(engine, processed)
+        finally:
+            engine.dispose()
         process = subprocess.Popen(
             [
                 sys.executable,
@@ -112,6 +130,14 @@ def main():
                 port, "POST", "/v1/ingestions", {"rows": generate_rows()}
             )
             metric_status, report, _ = request(port, "GET", f"/v1/metrics?as_of={AS_OF}")
+            retail_path = "/v1/retail/summary?" + urlencode({
+                "country": "Germany", "start_at_local": "2011-01-01T00:00:00",
+                "end_at_local_exclusive": "2012-01-01T00:00:00",
+            })
+            retail_status, retail, _ = request(port, "GET", retail_path)
+            assert retail_status == 200 and retail["line_count"] == 1
+            assert retail["currency"] == "GBP" and retail["signed_line_amount"] == "2.500000"
+            assert request(port, "GET", retail_path, authenticated=False)[0] == 401
             attention_status, attention, _ = request(
                 port, "GET", f"/v1/orders/attention?as_of={AS_OF}&source=market_a&limit=3"
             )
@@ -173,6 +199,8 @@ def main():
                 "transport": "real_loopback_http_to_uvicorn",
                 "database": "temporary_sqlite",
                 "health": status,
+                "retail_summary": {"status": retail_status, "result": retail,
+                                   "fixture": "synthetic_csv_loaded_before_server", "unauthenticated": 401},
                 "live": 200,
                 "ready": 200,
                 "ingest": ingest_status,
