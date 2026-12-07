@@ -25,7 +25,12 @@ from orderlens.health import readiness
 from orderlens.ingestion import ingest, run_summary
 from orderlens.migrations import require_current_schema
 from orderlens.models import IngestionRun
-from orderlens.retail_analytics import RetailQueryError, RetailSummary, retail_summary
+from orderlens.retail_analytics import (
+    RetailQueryError,
+    RetailSummary,
+    retail_sources,
+    retail_summary,
+)
 from orderlens.retrieval import BM25Index
 from orderlens.retrieval_policy import BM25AbstentionPolicy
 from orderlens.schemas import (
@@ -128,6 +133,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                             content=result)
 
     router = APIRouter(prefix="/v1", dependencies=[Depends(require_api_key)])
+
+    @router.get("/retail/sources", tags=["retail"])
+    def get_retail_sources(
+        session: Db, limit: Annotated[int, Query(ge=1, le=100)] = 20,
+        offset: Annotated[int, Query(ge=0)] = 0,
+    ):
+        return retail_sources(session, limit, offset)
 
     @router.get("/retail/summary", tags=["retail"], response_model=RetailSummary)
     def get_retail_summary(

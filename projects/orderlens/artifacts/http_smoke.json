@@ -2,6 +2,12 @@
   "transport": "real_loopback_http_to_uvicorn",
   "database": "temporary_sqlite",
   "health": 200,
+  "retail_sources": {
+    "status": 200,
+    "accepted_rows": 1,
+    "unauthenticated": 401,
+    "has_more": false
+  },
   "retail_summary": {
     "status": 200,
     "result": {
@@ -11,7 +17,9 @@
       "currency": "GBP",
       "line_count": 1,
       "quantity": 2,
-      "signed_line_amount": "2.500000"
+      "signed_line_amount": "2.500000",
+      "loaded_source_count": 1,
+      "data_status": "available"
     },
     "fixture": "synthetic_csv_loaded_before_server",
     "unauthenticated": 401

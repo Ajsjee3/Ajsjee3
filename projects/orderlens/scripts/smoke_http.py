@@ -136,6 +136,11 @@ def main():
             })
             retail_status, retail, _ = request(port, "GET", retail_path)
             assert retail_status == 200 and retail["line_count"] == 1
+            assert retail["data_status"] == "available" and retail["loaded_source_count"] == 1
+            sources_status, sources, _ = request(port, "GET", "/v1/retail/sources?limit=1")
+            assert sources_status == 200 and len(sources["sources"]) == 1
+            assert sources["sources"][0]["accepted_rows"] == 1
+            assert request(port, "GET", "/v1/retail/sources", authenticated=False)[0] == 401
             assert retail["currency"] == "GBP" and retail["signed_line_amount"] == "2.500000"
             assert request(port, "GET", retail_path, authenticated=False)[0] == 401
             attention_status, attention, _ = request(
@@ -199,6 +204,8 @@ def main():
                 "transport": "real_loopback_http_to_uvicorn",
                 "database": "temporary_sqlite",
                 "health": status,
+                "retail_sources": {"status": sources_status, "accepted_rows": 1,
+                                   "unauthenticated": 401, "has_more": sources["has_more"]},
                 "retail_summary": {"status": retail_status, "result": retail,
                                    "fixture": "synthetic_csv_loaded_before_server", "unauthenticated": 401},
                 "live": 200,

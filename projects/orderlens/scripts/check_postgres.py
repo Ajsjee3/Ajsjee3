@@ -325,6 +325,11 @@ def main() -> None:
         assert response.json()["quantity"] == 2
         assert response.json()["signed_line_amount"] == "2.500000"
         assert response.json()["currency"] == "GBP"
+        assert response.json()["data_status"] == "available"
+        assert response.json()["loaded_source_count"] == 1
+        sources = client.get("/v1/retail/sources").json()
+        assert len(sources["sources"]) == 1 and sources["sources"][0]["accepted_rows"] == 2
+        print("retail provenance: PostgreSQL loaded_source_count=1, source accepted_rows=2")
         print("retail API: PostgreSQL cancellation excluded, GBP 2.500000 preserved")
     engine = make_engine(database_url)
     try:
