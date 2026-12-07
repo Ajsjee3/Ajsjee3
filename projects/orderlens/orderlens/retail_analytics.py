@@ -3,11 +3,12 @@
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from decimal import Decimal
+from typing import Literal
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from orderlens.models import RetailLine
+from orderlens.models import RetailImport, RetailLine
 
 RETAIL_QUERY_INDEX = "ix_retail_country_cancelled_time"
 
@@ -25,6 +26,8 @@ class RetailSummary:
     line_count: int
     quantity: int
     signed_line_amount: Decimal
+    loaded_source_count: int
+    data_status: Literal["not_loaded", "no_matching_rows", "available"]
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -48,6 +51,7 @@ def retail_summary_statement(country: str, start_at: datetime, end_at: datetime)
         func.count(RetailLine.id).label("line_count"),
         func.sum(RetailLine.quantity).label("quantity"),
         func.sum(RetailLine.line_amount).label("signed_line_amount"),
+        select(func.count()).select_from(RetailImport).scalar_subquery().label("loaded_sources"),
     ).where(
         RetailLine.country == country,
         RetailLine.is_cancellation.is_(False),
@@ -76,4 +80,19 @@ def retail_summary(
         line_count=int(row["line_count"]),
         quantity=int(row["quantity"] or 0),
         signed_line_amount=row["signed_line_amount"] or Decimal("0"),
+        loaded_source_count=int(row["loaded_sources"]),
+        data_status=("not_loaded" if row["loaded_sources"] == 0 else
+                     "no_matching_rows" if row["line_count"] == 0 else "available"),
     )
+
+
+def retail_sources(session: Session, limit: int, offset: int) -> dict:
+    """DB 전체의 완료된 적재 출처. 원본 URL·로컬 경로·실패 오류는 공개하지 않습니다."""
+    rows = session.execute(select(
+        RetailImport.source_sha256, RetailImport.dataset, RetailImport.provenance_scope,
+        RetailImport.license, RetailImport.currency, RetailImport.accepted_rows,
+        RetailImport.rejected_rows, RetailImport.created_at,
+    ).order_by(RetailImport.source_sha256).offset(offset).limit(limit + 1)).mappings().all()
+    has_more = len(rows) > limit
+    return {"sources": [dict(row) for row in rows[:limit]], "limit": limit, "offset": offset,
+            "has_more": has_more, "next_offset": offset + limit if has_more else None}

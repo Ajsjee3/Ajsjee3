@@ -1,7 +1,7 @@
 {
   "environment": {
     "platform": "Linux",
-    "python": "3.12.14",
+    "python": "3.12.16",
     "sqlite": "3.53.1"
   },
   "scenario": "두 번째 정제 행의 금액 계약 위반; batch_size=1",
