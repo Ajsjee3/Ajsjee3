@@ -1,36 +1,49 @@
 # 이호준
 
-영남대학교 컴퓨터공학과에서 공부하고 있습니다. 데이터가 API로 들어와 저장되고, 서비스에서 쓰이는 과정에 관심이 있습니다.
+영남대학교 컴퓨터공학과에서 공부하고 있습니다. 금융 IT와 데이터 기반 서비스에 관심이 있으며, 데이터의 적재·조회 정확성, API의 안정성, 클라우드 환경의 접근 제어를 중심으로 프로젝트를 진행하고 있습니다.
 
-Python과 FastAPI를 배우며 주문 데이터 처리 프로젝트를 만들고 있습니다. 상태가 바뀌거나 같은 데이터가 다시 들어와도 결과가 맞는지 확인하는 데 집중하고 있습니다.
+## 대표 프로젝트
 
-## 프로젝트
+### [OrderLens | 주문 데이터 분석 API](https://github.com/Ajsjee3/Ajsjee3/tree/main/projects/orderlens)
 
-### [OrderLens — 주문 데이터 분석 API](https://github.com/Ajsjee3/Ajsjee3/tree/main/projects/orderlens)
+중복 전송과 주문 상태 변경에도 주문 수와 금액 집계가 정확하게 유지되도록 설계한 데이터 처리 API입니다.
 
-중복 전송과 주문 상태 변경을 처리하고, 판매 경로·상태별 주문 목록과 배송 지연 주문을 조회합니다.
-
-- **구현:** FastAPI, SQLAlchemy, Alembic, PostgreSQL·SQLite, 입력 검증, 버전별 적재, SQL 집계, 운영 문서 검색
-- **재현:** 합성 데이터 309행을 다시 보내도 새 주문 버전은 0개, 집계 결과는 동일
-- **이번 변경:** 미적재·조건 불일치를 구분하고, 적재 파일 해시·출처·행 수를 페이지로 조회
-- **검색 검증:** 제목 가중치 후보의 Top-1은 0.625에서 0.666667로 올랐지만 균형 성공률은 0.75에서 0.729167로 낮아 현재 설정 유지
-- **다음 작업:** DB 백업·복원을 임시 환경에서 재현하고 조회 결과 보존 확인
+- **기술:** Python, FastAPI, SQLAlchemy, PostgreSQL, SQLite, Alembic, pytest
+- **주요 기능:** 버전별 주문 적재, 중복·충돌 감지, SQL 집계, 적재 실패 복구, 운영 문서 검색
+- **검증:** 합성 주문 309행 재전송 시 새 버전 0개, 집계 결과 동일. 공개 거래 데이터 541,907행 재적재 시 새 행 0개.
+- **복구:** 2026-12-14 기록 기준, 별도 SQLite DB 복원 후 전체 스키마·행과 6개 조회 응답 일치, 자동 테스트 134개 통과. PostgreSQL 백업·복원과 실운영 배포는 미검증입니다.
 
 [코드와 실행 방법](https://github.com/Ajsjee3/Ajsjee3/blob/main/projects/orderlens/README.md) · [설계](https://github.com/Ajsjee3/Ajsjee3/blob/main/projects/orderlens/docs/design.md) · [검증 결과](https://github.com/Ajsjee3/Ajsjee3/blob/main/projects/orderlens/docs/validation.md) · [개발 기록](https://github.com/Ajsjee3/Ajsjee3/blob/main/projects/orderlens/docs/progress.md)
 
-### [GPU 기반 오픈소스 LLM·AI Agent 서비스 개발 PBL](https://github.com/Ajsjee3/Ajsjee3/tree/main/projects/gpu-llm-agent-pbl) — 진행 중
+### [FinanceRAG | 금융 문서 검색·질의응답 서비스](https://github.com/Ajsjee3/Ajsjee3/tree/main/projects/gpu-llm-agent-pbl)
 
-영남대학교의 실무형 AI 교육에서 GPU 기반 Qwen 계열 모델과 RAG를 실습하며, 가상 금융 문서를 대상으로 청킹·임베딩·하이브리드 검색을 비교하고 있습니다. LoRA, AI Agent 및 서비스 개발은 앞으로 진행할 내용입니다.
+삼성전자 2024년 2·3분기 공식 실적 자료를 대상으로 질문하고, 답변의 근거 문단과 원문 출처를 확인할 수 있는 금융 AI 교육 프로젝트입니다.
 
-[학습 과정과 실험 기록](https://github.com/Ajsjee3/Ajsjee3/tree/main/projects/gpu-llm-agent-pbl)
+- **기술:** Python, FastAPI, RAG, TF-IDF, GPU 기반 LLM, 하이브리드 검색
+- **주요 기능:** 금융 문서 검색, 출처 및 발표일 표시, 응답시간 측정, CPU 미리보기 모드, 강의 LoRA 어댑터 연결
+- **검증:** CPU 서버에서 실제 HTTP 요청 및 3분기 매출 79.10조 원과 공식 발표 링크 확인. GPU 추론 품질과 LoRA 전후 성능은 미측정입니다.
 
-### 기존 저장소
+[FinanceRAG 실행 방법과 구현 범위](https://github.com/Ajsjee3/Ajsjee3/tree/main/projects/gpu-llm-agent-pbl) · [GPU·Agent 실습 및 평가 기록](https://github.com/Ajsjee3/GPU-LLM-Agent-PBL)
 
-[LLM-project](https://github.com/Ajsjee3/LLM-project) — Unity 프로젝트와 LangChainServer 코드가 있는 저장소입니다. 실행 방법과 구현 범위를 정리할 예정입니다.
+### [NCP Private Banking Infrastructure | 은행 클라우드 인프라](https://github.com/Ajsjee3/ncp-private-banking-infrastructure)
 
-## 현재 공부하는 내용
+핀테크·은행·신용평가사 간 소액 대출 서비스가 사설망에서 연동되도록 구성한 교육용 팀 인프라 프로젝트입니다.
 
-Python · HTTP와 REST API · 관계형 데이터베이스 · SQL · 테스트
+- **기술:** Naver Cloud Platform, VPC Peering, Private ALB, Cloud DB for MySQL, ACG, Bastion, Secure Access, Linux
+- **팀 검증:** Private 서버의 HTTP 200 응답, 핀테크 3개 서비스와의 심사 요청 연동 확인
+- **개인 확인 범위:** Secure Access 연결 성공 확인. 은행 애플리케이션은 강사 제공 자료이며, 팀 환경 구축을 개인 단독 성과로 주장하지 않습니다.
 
-프로젝트에서 사용한 개념을 작은 입력으로 확인하고, [학습 기록](https://github.com/Ajsjee3/Ajsjee3/blob/main/projects/orderlens/docs/learning_log.md)에 정리합니다.
+[아키텍처·검증 결과·팀과 개인 기여 범위](https://github.com/Ajsjee3/ncp-private-banking-infrastructure)
 
+## 기술 및 학습
+
+- **Backend / Data:** Python, FastAPI, REST API, SQL, PostgreSQL, SQLite
+- **Infrastructure:** Linux, Naver Cloud Platform, VPC, 네트워크 접근 제어
+- **AI:** RAG, 문서 검색, LLM 기반 서비스
+- **Engineering:** Git, 자동 테스트, 마이그레이션, 장애 복구, 재현 가능한 검증
+
+OrderLens의 초기 구현 및 v0.15.0까지 코드·실행 검증에는 Codex를 활용했습니다. [기여 범위](https://github.com/Ajsjee3/Ajsjee3/blob/main/projects/orderlens/CONTRIBUTING.md)와 [개인 학습 기록](https://github.com/Ajsjee3/Ajsjee3/blob/main/projects/orderlens/docs/learning_log.md)을 별도로 관리하며, 프로젝트에 사용된 개념을 직접 이해하고 설명할 수 있도록 공부하고 있습니다.
+
+## 이전 프로젝트
+
+[LLM-project](https://github.com/Ajsjee3/LLM-project) · Unity 프로젝트와 LangChainServer 코드
