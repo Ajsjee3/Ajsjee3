@@ -30,6 +30,7 @@ from orderlens.retail import COLUMNS, file_sha256, transform_file
 from orderlens.retail_analytics import RETAIL_QUERY_INDEX, retail_summary
 from orderlens.retail_db import RetailLoadError, run_retail_load
 from scripts.generate_demo import AS_OF, generate_rows
+from scripts.postgres_restore import verify_restore
 
 RETAIL_PLAN_SQL = """
 EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)
@@ -314,6 +315,8 @@ def main() -> None:
     ):
         raise AssertionError("PostgreSQL이 GBP 소수 금액·지역 시각을 보존하지 못했습니다.")
 
+    restore_evidence = verify_restore(database_url)
+    print("PostgreSQL restore: " + json.dumps(restore_evidence, ensure_ascii=False))
     synthetic_sha256 = "b" * 64
     with TestClient(app, headers={"X-API-Key": "orderlens-postgres-ci-key"}) as client:
         response = client.get("/v1/retail/summary", params={
@@ -438,6 +441,7 @@ def main() -> None:
         engine.dispose()
 
     evidence = {
+        "restore": restore_evidence,
         "database": "ephemeral_postgresql_service",
         "postgresql_version": server_version,
         "head_revision": head_revision(),

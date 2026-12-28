@@ -20,8 +20,8 @@ from scripts.check_retail_recovery import _source_rows
 from scripts.generate_demo import AS_OF, generate_rows
 
 
-def responses(path: Path) -> dict:
-    app = create_app(Settings(database_url=f"sqlite:///{path}"))
+def responses(database_url: str, country: str = "Germany") -> dict:
+    app = create_app(Settings(database_url=database_url))
     with TestClient(app, headers={"X-API-Key": Settings().api_key}) as client:
         result = {}
         for endpoint, params in [
@@ -30,7 +30,7 @@ def responses(path: Path) -> dict:
             ("/v1/quality", {}),
             ("/v1/retail/sources", {}),
             ("/v1/retail/summary", {
-                "country": "Germany", "start_at_local": "2010-01-01T00:00:00",
+                "country": country, "start_at_local": "2010-01-01T00:00:00",
                 "end_at_local_exclusive": "2012-01-01T00:00:00",
             }),
         ]:
@@ -80,7 +80,7 @@ def main() -> None:
             assert run_retail_load(engine, processed)["inserted"] == 2
         finally:
             engine.dispose()
-        before = responses(live)
+        before = responses(url)
         assert len(before["/v1/orders"]) == 120
         assert before["/v1/retail/summary"]["signed_line_amount"] == "2.500000"
 
@@ -91,7 +91,7 @@ def main() -> None:
                 original.backup(target)
             original.execute("DELETE FROM retail_lines WHERE country = 'Germany'")
             original.commit()
-        changed = responses(live)
+        changed = responses(url)
         assert changed["/v1/retail/summary"]["line_count"] == 0
         assert changed != before, "백업 후 원본 변경이 재현되지 않았습니다."
 
@@ -101,7 +101,7 @@ def main() -> None:
                 assert target.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
                 assert target.execute("PRAGMA foreign_key_check").fetchall() == []
                 assert list(target.iterdump()) == dump_before, "스키마·전체 행이 달라졌습니다."
-        assert responses(restored) == before, "복원된 앱의 조회 결과가 달라졌습니다."
+        assert responses(f"sqlite:///{restored}") == before, "복원된 앱의 조회 결과가 달라졌습니다."
 
     evidence = {
         "environment": {"python": platform.python_version(), "sqlite": sqlite3.sqlite_version,

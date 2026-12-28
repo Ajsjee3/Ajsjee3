@@ -3,7 +3,7 @@
   "database": "temporary_sqlite",
   "transport": "in_process_asgi_testclient",
   "first_ingestion": {
-    "run_id": "f0f96d32-bf55-418b-8824-80227c60f89b",
+    "run_id": "b4d53ce2-c79a-434c-b426-197ea236e257",
     "accepted": 300,
     "duplicates": 5,
     "rejected": 4,
@@ -52,7 +52,7 @@
     ]
   },
   "replay": {
-    "run_id": "44efa60f-b2eb-4745-a40b-9aa92cf36d58",
+    "run_id": "6d546929-d323-4a28-9478-1e116e19a33a",
     "accepted": 0,
     "duplicates": 305,
     "rejected": 4,

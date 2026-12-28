@@ -1,7 +1,7 @@
 {
   "environment": {
     "python": "3.12.16",
-    "sqlite": "3.53.1",
+    "sqlite": "3.55.0",
     "platform": "Linux"
   },
   "database": "temporary_sqlite",

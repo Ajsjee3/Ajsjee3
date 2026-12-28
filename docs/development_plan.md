@@ -1,5 +1,7 @@
 # 포트폴리오 개발 계획
 
+2026-12-28: 이전 미완료 PostgreSQL 복원 실험을 이어서 구현했습니다. 로컬 scripts.check 종료0, 138 tests 통과. [현재 검토]( ../projects/orderlens/docs/postgres_restore_review.md )에 누적 상태·미검증 범위를 기록했습니다. 실제 PostgreSQL 및 비교 검토 완료 전 병합하지 않습니다.
+
 대표 프로젝트: `projects/orderlens`
 
 2026-12-14: SQLite 백업 뒤 원본 변경→별도 DB 복원을 실제 실행해 전체 스키마·행과 조회 결과 보존을 확인했습니다. [누적 비교](../projects/orderlens/docs/portfolio_review.md)를 갱신했습니다. 다음은 PostgreSQL 복원이며 실제 운영 경험·본인 이해도는 여전히 미평가입니다.

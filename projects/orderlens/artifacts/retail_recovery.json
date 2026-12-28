@@ -2,7 +2,7 @@
   "environment": {
     "platform": "Linux",
     "python": "3.12.16",
-    "sqlite": "3.53.1"
+    "sqlite": "3.55.0"
   },
   "scenario": "두 번째 정제 행의 금액 계약 위반; batch_size=1",
   "failure_message": "line_amount가 quantity × unit_price와 다릅니다.",
