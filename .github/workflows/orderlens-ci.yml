@@ -65,3 +65,17 @@ jobs:
         run: python -m scripts.check_postgres
         env:
           ORDERLENS_PG_CONTAINER: ${{ job.services.postgres.id }}
+  deployment-rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: projects/orderlens
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python -m scripts.check_deployment

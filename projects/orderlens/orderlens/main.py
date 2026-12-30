@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from importlib.resources import files
 from time import perf_counter
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request, Security
@@ -55,10 +55,22 @@ def get_session(request: Request):
 Db = Annotated[Session, Depends(get_session)]
 
 
-def require_api_key(request: Request, key: Annotated[str | None, Security(key_header)] = None):
-    expected = request.app.state.settings.api_key
-    if key is None or not hmac.compare_digest(key.encode(), expected.encode()):
-        raise HTTPException(status_code=401, detail="유효한 X-API-Key가 필요합니다.")
+def require_api_key(
+    request: Request, key: Annotated[str | None, Security(key_header)] = None
+) -> Literal["writer", "reader"]:
+    settings = request.app.state.settings
+    if key and len(request.headers.getlist("X-API-Key")) == 1:
+        if hmac.compare_digest(key.encode(), settings.api_key.encode()):
+            return "writer"
+        reader = settings.read_only_api_key
+        if reader and hmac.compare_digest(key.encode(), reader.encode()):
+            return "reader"
+    raise HTTPException(status_code=401, detail="유효한 X-API-Key가 필요합니다.")
+
+
+def require_ingestion(role: Annotated[str, Depends(require_api_key)]):
+    if role != "writer":
+        raise HTTPException(status_code=403, detail="주문 적재 권한이 필요합니다.")
 
 
 def utc(value):
@@ -154,7 +166,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except RetailQueryError as error:
             raise HTTPException(422, str(error)) from error
 
-    @router.post("/ingestions", tags=["ingestion"])
+    @router.post(
+        "/ingestions", tags=["ingestion"], dependencies=[Depends(require_ingestion)],
+        responses={401: {"description": "인증 실패"}, 403: {"description": "적재 권한 없음"}},
+    )
     def ingest_orders(payload: IngestRequest, session: Db):
         return ingest(session, payload.rows)
 

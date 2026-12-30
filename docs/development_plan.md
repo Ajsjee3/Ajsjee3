@@ -2,7 +2,7 @@
 
 ## OrderLens 운영 검증과 다음 단계
 
-2026-12-31 · [PostgreSQL 복원](../projects/orderlens/docs/postgres_restore_review.md)을 검증했습니다. [누적 점검](../projects/orderlens/docs/portfolio_review.md)과 [개발 기록](../projects/orderlens/docs/progress.md)을 기준으로 다음 두 항목을 확인합니다.
+2026-12-31 · [PostgreSQL 복원](../projects/orderlens/docs/postgres_restore_review.md), [API 권한과 격리 배포](https://github.com/Ajsjee3/Ajsjee3/actions/runs/52826043673/job/163523563854)를 검증했습니다. [누적 점검](../projects/orderlens/docs/portfolio_review.md) · [개발 기록](../projects/orderlens/docs/progress.md)
 
 복원, API 읽기·적재 권한 구분, 격리 환경 배포 리허설이 모두 main에서 검증되면 기존 OrderLens를 쇼핑몰 사장님을 위한 AI 운영 비서로 확장합니다. 첫 흐름은 주문 요약, 배송 지연 근거와 우선순위 확인, 고객 안내 초안 검토입니다. 발송과 주문 변경은 제외합니다. 실제 판매자 피드백은 시연 결과와 구분해 별도로 기록합니다.
 
@@ -38,8 +38,9 @@
 | 완료 | 조회 출처·적재 상태 | 빈 DB와 조건에 맞는 행이 없는 경우를 구분하고 출처 확인 |
 | 완료 | SQLite 복원 재현 | 합성 임시 DB의 전체 스키마·행과 주문·거래 조회 결과 보존 확인 |
 | 완료 | PostgreSQL 복원 재현 | 별도 임시 DB로 dump/restore 후 조회·출처·스키마 보존 확인 |
-| 1 | API 권한 | 조회 키로 주문 적재 거부, 적재 키로 성공, 잘못된 키 거부 |
-| 2 | 배포 리허설 | 격리 배포·마이그레이션·준비 상태·권한·조회·재시작·정리 |
+| 완료 | API 권한 | 조회 키로 주문 적재 거부, 적재 키로 성공, 잘못된 키 거부 |
+| 완료 | 배포 리허설 | 격리 배포·마이그레이션·준비 상태·권한·조회·재시작·정리 |
+| 1 | 쇼핑몰 운영 비서 | 한국어 질문으로 실제 적재한 주문의 현황·지연 근거·검토용 초안 제공 |
 
 README는 구현한 문제와 결과를 구체적으로 설명합니다. 직접 수행한 학습 기록은 프로젝트의 learning_log.md에 남깁니다. 참고 대상은 공개 저장소의 코드·테스트·실행 안내이며, 취업 후기나 확인되지 않은 합격 여부를 프로젝트의 근거로 사용하지 않습니다.
 

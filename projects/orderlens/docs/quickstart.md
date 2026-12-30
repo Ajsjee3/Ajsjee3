@@ -100,6 +100,25 @@ curl -X POST http://127.0.0.1:8000/v1/knowledge/answer \
 
 첫 명령은 현재 폴더의 `orderlens.db`를 최신 스키마로 올립니다. 앱은 테이블을 자동 생성하지 않으며 적용된 리비전이 코드와 다르면 시작하지 않습니다. `scripts.demo`가 사용하는 임시 DB와 별개입니다. 로컬 키는 예제에 공개되어 있으므로 외부 공개 전에 환경 변수 ORDERLENS_API_KEY를 고유한 키로 설정해야 합니다.
 
+### 조회 전용 키 사용
+
+기본 데모 키에는 적재 권한이 있습니다. 두 역할을 분리하려면 앱을 시작하기 전에 아래처럼 매번 다른 두 키를 만들고 같은 터미널에서 서버를 실행합니다. 로컬 SQLite 예시입니다.
+
+```bash
+export ORDERLENS_API_KEY="$(python -c 'import secrets; print(secrets.token_hex(24))')"
+export ORDERLENS_READ_ONLY_API_KEY="$(python -c 'import secrets; print(secrets.token_hex(24))')"
+python -m alembic upgrade head
+python -m uvicorn orderlens.main:app --host 127.0.0.1 --port 8000
+```
+
+| X-API-Key | 조회·검색·요약 | 주문 적재 |
+|---|---|---|
+| 없음·잘못된 값·중복 헤더 | 401 | 401 |
+| ORDERLENS_READ_ONLY_API_KEY | 허용 | 403 |
+| ORDERLENS_API_KEY | 허용 | 허용 |
+
+조회 키를 비워 두면 기존 단일 키 설정이 유지됩니다. 두 키를 쓰는 경우 공개 데모 키, 같은 값, 16자 미만, 공백이나 출력 가능 ASCII 외 문자가 있으면 시작을 거부합니다. 키별로 기능을 나누며 한 매장 안의 주문 전체를 조회할 수 있습니다. 판매처 필터는 접근 제어 수단이 아닙니다. 실제 키를 저장소에 기록하지 마세요.
+
 ## 3. 구현된 API
 
 | API | 역할 |
@@ -115,7 +134,7 @@ curl -X POST http://127.0.0.1:8000/v1/knowledge/answer \
 | POST /v1/knowledge/answer | 1위 문서 본문과 ID·버전·인용문을 한 계약으로 반환; 기준 미달 시 보류 |
 | GET /v1/brief | 운영 지표와 관련 문서를 연결한 규칙 기반 요약 |
 
-health와 API 문서를 제외한 /v1 API는 X-API-Key를 확인합니다. 고객에게 연락하거나 주문을 변경하는 동작은 구현하지 않았습니다.
+상태 확인 경로와 API 문서는 공개되며 /v1 API는 X-API-Key를 확인합니다. 고객에게 연락하거나 주문을 변경하는 동작은 구현하지 않았습니다.
 
 검색 응답의 `score_is_probability`는 false입니다. `abstained=true`이면 `matches`가 비어 있고, `abstention_reason`은 토큰이 겹치지 않은 `no_token_overlap` 또는 원래 1위가 기준보다 낮은 `top_score_below_minimum`입니다. `minimum_score`와 필터링 전 `top_score`를 함께 반환하지만 이 숫자를 확률로 해석하지 않습니다.
 
@@ -186,7 +205,15 @@ python -m alembic history
 
 `python -m alembic downgrade base`는 업무 테이블과 데이터를 지우므로 학습용 임시 DB에서만 실행합니다. 자동 PostgreSQL 검사는 `_test`로 끝나는 별도 DB만 허용합니다.
 
-**이 작성 환경에는 Docker 실행 파일이 없어 로컬 컨테이너를 실행하지 못했습니다.** [GitHub Actions](https://github.com/Ajsjee3/Ajsjee3/actions/runs/40310364289)의 임시 PostgreSQL 16.15 서비스에서 네 리비전, 기존 주문 흐름, 공개 거래 실패·복구·재실행과 10만 행 실행계획을 실제 검사했습니다. 자세한 입력과 결과는 [검증 기록](validation.md)에 구분했습니다.
+### 격리 배포 리허설
+
+Docker Compose v2와 Python 3.12가 있는 환경에서 저장소의 `projects/orderlens`로 이동합니다.
+
+```bash
+python -m scripts.check_deployment
+```
+
+실행마다 별도 프로젝트 이름과 키, DB 비밀번호, 루프백 포트를 사용합니다. 기존 .env를 쓰지 않습니다. 마이그레이션을 마친 뒤 /ready와 두 권한을 확인하고 주문을 적재합니다. DB 볼륨을 남긴 채 컨테이너를 내리고 다시 생성합니다. 지표가 같고 재전송 때 새로 저장되는 버전이 0개여야 합니다. 마지막에는 이번 검사용 프로젝트에 생성된 자원을 정리합니다. 일반 `docker compose up`으로 띄운 서비스와 별개입니다.
 
 ## 7. 다음 문서
 

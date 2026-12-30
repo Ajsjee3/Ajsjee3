@@ -1,5 +1,13 @@
 # 개발 기록
 
+## 2026-12-31 · 0.16.0 · 조회 권한과 격리 배포
+
+시작 main `a939fd80e57a1446a9ed7dd0159411e2cc519d69`. 조회만 필요한 도구에 적재 권한이 따라오는 문제를 해결했습니다. 선택형 조회 키로 주문 적재를 시도하면 403이고 적재 이력이 생기지 않습니다. 두 키 모드에서는 공개 데모 키나 같은 키로 시작할 수 없습니다. 단일 키 API는 유지했습니다.
+
+로컬 Python 3.12.16 · SQLite 3.55.0에서 `python -m scripts.check`로 152개 통과, 기존 경고 2개. [세 CI 검사](https://github.com/Ajsjee3/Ajsjee3/actions/runs/52826043673)에서 PostgreSQL 복원과 [컨테이너 재배포](https://github.com/Ajsjee3/Ajsjee3/actions/runs/52826043673/job/163523563854)를 확인했습니다. 잘못된 키 401, 조회 키 적재 403, 적재 키 200. 볼륨을 남기고 DB·API를 다시 만든 뒤 지표가 같고 재입력으로 추가된 버전은 0개입니다. 전용 컨테이너·네트워크·볼륨 제거를 확인했습니다.
+
+[누적 검토](portfolio_review.md) · [실행](quickstart.md#격리-배포-리허설). 세 검증을 통과한 뒤 이어갈 일은 판매자가 지연 주문과 안내 초안을 확인하는 기능입니다. 직접 확인할 연습은 `python -m pytest tests/test_access.py -q`로 401과 403의 입력 차이를 찾는 것입니다.
+
 ## 2026-12-31 · 별도 PostgreSQL DB로 복원
 
 12월 28일 [PR #16](https://github.com/Ajsjee3/Ajsjee3/pull/16)의 설치 실패를 해결했습니다. DB 서비스의 도구로 바이너리 덤프를 전달해 7개 테이블, 리비전과 모델, 여섯 조회 결과, 원본 보존·정리를 확인했습니다. [실행과 한계](postgres_restore_review.md) · [비교](portfolio_review.md).
