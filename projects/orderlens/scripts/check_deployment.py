@@ -72,12 +72,19 @@ def main():
         before = request(port, "GET", metrics, 200, reader)
         assert before["summary"]["total_orders"] == 120
         assert before["summary"]["overdue_open_orders"] == 40
+        query = {"query": "지연 안내 초안 써줘", "as_of": AS_OF, "limit": 2}
+        request(port, "POST", "/v1/assistant", 401, payload=query)
+        assistant = request(port, "POST", "/v1/assistant", 200, reader, query)
+        assert assistant["overdue_open_orders"] == 40 and not assistant["action_executed"]
+        assert len(assistant["orders"]) == 2 and all(r["draft"] for r in assistant["orders"])
         print("roles OK: invalid 401, read-only ingestion 403, writer 200, 120 orders / 40 late")
         # 볼륨만 남기고 DB·마이그레이션·API 컨테이너를 새로 만듭니다.
         compose("down")
         port = start("--no-build")
         assert request(port, "GET", metrics, 200, reader) == before
         request(port, "POST", "/v1/ingestions", 403, reader, payload)
+        assert request(port, "POST", "/v1/assistant", 200, reader, query) == assistant
+        print("assistant OK: read-only, 40 late, same two unsent drafts after redeploy")
         replay = request(port, "POST", "/v1/ingestions", 200, writer, payload)
         assert replay["accepted"] == 0
         assert request(port, "GET", metrics, 200, reader) == before

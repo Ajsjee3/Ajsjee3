@@ -32,6 +32,10 @@ def latest_orders(as_of: datetime, start_at=None, end_at=None):
     return query.subquery("latest_orders")
 
 
+def overdue_open(columns, as_of):
+    return columns.status.in_(["paid", "shipped"]) & (columns.promised_by < as_of)
+
+
 def aggregate_columns(current, as_of):
     c = current.c
     active = c.status.in_(["paid", "shipped"])
@@ -46,7 +50,7 @@ def aggregate_columns(current, as_of):
         count_if(delivered, "delivered_orders"),
         count_if(c.status == "cancelled", "cancelled_orders"),
         count_if(c.status == "refunded", "refunded_orders"),
-        count_if(active & (c.promised_by < as_of), "overdue_open_orders"),
+        count_if(overdue_open(c, as_of), "overdue_open_orders"),
         count_if(delivered & (c.delivered_at > c.promised_by), "late_delivered_orders"),
         func.coalesce(
             func.sum(
@@ -101,10 +105,7 @@ def attention_orders(
             current.c.promised_by,
             current.c.amount_krw,
         )
-        .where(
-            current.c.status.in_(["paid", "shipped"]),
-            current.c.promised_by < as_of,
-        )
+        .where(overdue_open(current.c, as_of))
     )
     if source is not None:
         # 원하는 경로를 먼저 고른 뒤 limit을 적용해야 다른 경로가 조회 한도를 차지하지 않습니다.
