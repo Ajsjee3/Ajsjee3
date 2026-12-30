@@ -1,20 +1,16 @@
-# PostgreSQL 복원 검증 · 2026-12-28
+# PostgreSQL 복원 검증 · 2026-12-31
 
-시작 main `55583a6e1ef508fb08964facad63674a24081f09`. 취업 상태 preparing, 열린 이슈·PR 없음. 12월 25일 프로필 README 수정은 보존합니다. 이전 미완료 PostgreSQL 복원 코드를 이어서 검증합니다.
+시작 main `55583a6e1ef508fb08964facad63674a24081f09` · [PR #16](https://github.com/Ajsjee3/Ajsjee3/pull/16). 12월 28일 구현에서 막힌 두 가지는 실제 복원 실행과 외부 비교였습니다. [기존 실패](https://github.com/Ajsjee3/Ajsjee3/actions/runs/52275249741)는 실행기에서 클라이언트를 설치하는 단계였습니다. [다시 실행한 검사](https://github.com/Ajsjee3/Ajsjee3/actions/runs/52778850181/job/163362255454)에서 PostgreSQL 16.16 복원에 성공했습니다.
 
-완료 기준은 새 임시 DB로 pg_dump/pg_restore 후 모든 테이블의 행, Alembic 리비전·모델, 6개 API 응답 일치와 임시 DB 제거입니다. 원본은 변경하지 않습니다. PostgreSQL 16 클라이언트를 CI에 설치하고 기존 통합 검사에 복원 실험을 포함했습니다. 로컬 PostgreSQL 도구가 없어 실제 DB 실행 여부는 PR CI 결과로 확인해야 하며 통과 전 병합하지 않습니다.
+## 무엇으로 확인했나요?
 
-| 누적 영역 | 현재 상태 |
-|---|---|
-| 문제·사용자 흐름 | 부분 완료: 주문·거래 API, 화면·실사용 미검증 |
-| 데이터 출처·품질 | 구현 범위 완료: 출처·금액·중복 검증, 전체 UCI 재실행 없음 |
-| API·DB 정합성 | 부분 완료: 기존 회귀, 동시 적재 경합 미검증 |
-| 테스트·재현 | 로컬 및 PR 검사 결과 참조, PostgreSQL 복원은 CI 확인 필요 |
-| 인증·배포·복구 | 부분 완료: 공유 키·SQLite 복원, 실배포·권한별 분리 미완료 |
-| 성능·검색 평가 | 부분 완료: 기존 고정 평가, 독립 사용자 평가 없음 |
-| 문서·시연 | 부분 완료: 실행 명령 존재, 사용자 화면 미완료 |
-| 본인 기여·설명 | 미평가: 사용자 직접 학습 기록 없음 |
+1. 전용 테스트 DB에 합성 주문을 두 번 입력하고 공개 거래 형식의 작은 입력을 실패·재시도합니다. 주문 120건의 버전 300개, 거래 2행이 포함됩니다.
+2. [GitHub Actions의 서비스 ID](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#job-context)로 같은 PostgreSQL의 pg_dump를 실행합니다. 바이너리 덤프는 실행기의 임시 디렉터리에 있고 서비스 컨테이너와 공유하는 경로가 필요 없습니다.
+3. template0에서 만든 새 빈 DB에 [pg_restore](https://www.postgresql.org/docs/16/app-pgrestore.html)의 `--single-transaction`으로 복원합니다. 중간 실패 시 일부만 적용되지 않도록 합니다.
+4. 7개 테이블의 전체 행과 기본키 순서, 모델 비교와 Alembic 리비전 `20261019_04`, 준비 상태·지표·품질·거래 출처·거래 합계·주문 목록 등 여섯 조회 결과가 일치했습니다. 원본 행 보존과 생성한 임시 DB 제거도 확인했습니다.
 
-이번 비교는 미완료입니다. 기존 [비교 기록](portfolio_review.md)의 6mini/sixat와 JaegeonYu/yesterday-s-Trip 검토 날짜를 이번 날짜로 바꾸거나 취업 사실을 새로 확인한 것으로 표현하지 않습니다. 채용 공고 검토일 2026-11-30에서 28일로 정기 재조사 시점 전입니다.
+## 재현과 한계
 
-역할·권한 복원, 동시 쓰기, 손상 백업, 외부 보관, PITR, 복구 시간은 범위 밖입니다. 운영용 복원 명령이 아닙니다. 다음에는 CI 결과와 비교 자료를 함께 보완합니다. 학습 과제는 `--single-transaction`을 사용하는 이유를 설명하는 것입니다.
+[워크플로](../../../.github/workflows/orderlens-ci.yml)에서 postgres-integration을 실행합니다. 로컬에서는 **폐기 가능한 빈 PostgreSQL 테스트 DB**만 사용합니다. `ORDERLENS_POSTGRES_TEST_URL`에 postgresql+psycopg URL(영문·숫자·밑줄 DB 이름, 끝은 `_test`), `ORDERLENS_PG_BIN`에 클라이언트 디렉터리를 설정하고 `python -m scripts.check_postgres`를 실행합니다. DB 생성 권한이 필요합니다. 전체 통합 검사는 이 전용 DB에 데이터를 넣고 마이그레이션을 되돌립니다. 복원 단계만 원본 읽기 전용입니다.
+
+합성 데이터와 쓰기를 중지한 동일 서버의 실험입니다. API 비교는 TestClient로 수행했습니다. DB 소유자·역할·권한, 동시 쓰기, 손상된 백업, 원격 보관, 시점 복구와 복구 시간은 미검증입니다. [누적 비교](portfolio_review.md) · [진행 기록](progress.md).

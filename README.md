@@ -11,7 +11,7 @@
 - **기술:** Python, FastAPI, SQLAlchemy, PostgreSQL, SQLite, Alembic, pytest
 - **주요 기능:** 버전별 주문 적재, 중복·충돌 감지, SQL 집계, 적재 실패 복구, 운영 문서 검색
 - **검증:** 합성 주문 309행 재전송 시 새 버전 0개, 집계 결과 동일. 공개 거래 데이터 541,907행 재적재 시 새 행 0개.
-- **복구:** 2026-12-14 기록 기준, 별도 SQLite DB 복원 후 전체 스키마·행과 6개 조회 응답 일치, 자동 테스트 134개 통과. PostgreSQL 백업·복원과 실운영 배포는 미검증입니다.
+- **복구:** SQLite와 [PostgreSQL 16.16](https://github.com/Ajsjee3/Ajsjee3/actions/runs/52778850181)에서 별도 DB로 복원한 뒤 데이터와 6개 조회 응답의 일치를 확인했습니다. 실운영 배포는 미검증입니다.
 
 [코드와 실행 방법](https://github.com/Ajsjee3/Ajsjee3/blob/main/projects/orderlens/README.md) · [설계](https://github.com/Ajsjee3/Ajsjee3/blob/main/projects/orderlens/docs/design.md) · [검증 결과](https://github.com/Ajsjee3/Ajsjee3/blob/main/projects/orderlens/docs/validation.md) · [개발 기록](https://github.com/Ajsjee3/Ajsjee3/blob/main/projects/orderlens/docs/progress.md)
 

@@ -1,6 +1,10 @@
 # 개발 기록
 
-2026-12-28: 이전 미완료 PostgreSQL 복원 실험을 이어서 구현했습니다. 로컬 scripts.check 종료0, 138 tests 통과. [현재 검토]( postgres_restore_review.md )에 누적 상태·미검증 범위를 기록했습니다. 실제 PostgreSQL 및 비교 검토 완료 전 병합하지 않습니다.
+## 2026-12-31 · 별도 PostgreSQL DB로 복원
+
+12월 28일 [PR #16](https://github.com/Ajsjee3/Ajsjee3/pull/16)의 설치 실패를 해결했습니다. DB 서비스의 도구로 바이너리 덤프를 전달해 7개 테이블, 리비전과 모델, 여섯 조회 결과, 원본 보존·정리를 확인했습니다. [실행과 한계](postgres_restore_review.md) · [비교](portfolio_review.md).
+
+Python 3.12.16, SQLite 3.55.0에서 `python -m scripts.check` 통과. Ruff, 141개 테스트(의존성 경고 2건), 마이그레이션 왕복·실패 복구·SQLite 복원·검색 및 인용 평가·실제 HTTP를 실행했습니다. PostgreSQL 16.16은 GitHub Actions에서 확인했습니다. 다음은 조회 권한과 적재 권한 구분 후 격리 배포 리허설입니다.
 
 ## 2026-12-14 · 0.15.0
 
