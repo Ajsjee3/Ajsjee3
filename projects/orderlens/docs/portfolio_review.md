@@ -1,5 +1,22 @@
 # OrderLens 누적 검토
 
+## 2026-12-31 · 0.16.0 · 운영 검증
+
+시작 main `a939fd80e57a1446a9ed7dd0159411e2cc519d69`. [복원](postgres_restore_review.md) 후 남은 조건은 조회 키로 적재를 막고 격리한 서비스의 재배포로 이를 확인하는 것이었습니다. [세 CI 검사](https://github.com/Ajsjee3/Ajsjee3/actions/runs/52826043673)가 통과했습니다.
+
+| 영역 | 판정과 근거 |
+|---|---|
+| 문제·사용자 흐름 | 부분 완료. 적재 담당자와 조회 도구의 접근 범위 분리. 실사용 피드백 없음 |
+| 출처·품질 | 구현 범위 완료. 합성 주문 309행을 재입력해 새 버전 0개. UCI 전체 입력은 과거 기록 |
+| API·DB | 이번 범위 완료. 401·403·200, 재배포 전후 120건 중 40건 지연과 전체 지표 일치 |
+| 테스트·재현 | 이번 범위 완료. 로컬 Python 3.12.16 · SQLite 3.55.0에서 152개 통과, 경고 2개. PostgreSQL·Docker는 CI 실행 |
+| 인증·배포·복구 | 리허설 완료. 별도 DB 복원과 [임시 Compose 재배포·정리](https://github.com/Ajsjee3/Ajsjee3/actions/runs/52826043673/job/163523563854) 검증. 매장별 분리·실배포 미검증 |
+| 성능·검색 | 부분 완료. 검색·인용 회귀와 PostgreSQL 실행계획 확인. 운영 부하 검증 없음 |
+| 문서·시연 | 부분 완료. [실행 안내](quickstart.md)·자동 검사 제공. 공개 서비스 운영 경험 없음 |
+| 기여·설명 | 미평가. 코드와 실행은 Codex, 사용자 직접 설명·학습은 별도 |
+
+아래 12월 31일 비교의 두 main과 파일·변경 이력을 이 변경에서도 다시 조회했습니다. SHA는 동일합니다. sixat의 작업 순서와 볼륨 설정을 참고해 DB, 마이그레이션, API의 순서와 볼륨 보존을 검사했습니다. yesterday-s-Trip의 실행 변수와 컨텍스트 테스트를 보며 OrderLens에는 외부 계정 없이 재현하는 HTTP 권한·재배포 검사를 넣었습니다. 경력 근거와 파일 링크는 아래에 있으며 외부 프로그램을 실행하지 않았습니다. [계획](../../../docs/development_plan.md) · [기록](progress.md).
+
 ## 2026-12-31 · PostgreSQL 복원
 
 시작 main `55583a6e1ef508fb08964facad63674a24081f09`. 열린 PR #16, 취업 상태 preparing. 설치 실패를 먼저 해결해 [복원 기준과 결과](postgres_restore_review.md)를 연결했습니다. [계획](../../../docs/development_plan.md) · [개발 기록](progress.md) · [공고 재검토](market_review.md).

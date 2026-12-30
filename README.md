@@ -11,7 +11,7 @@
 - **기술:** Python, FastAPI, SQLAlchemy, PostgreSQL, SQLite, Alembic, pytest
 - **주요 기능:** 버전별 주문 적재, 중복·충돌 감지, SQL 집계, 적재 실패 복구, 운영 문서 검색
 - **검증:** 합성 주문 309행 재전송 시 새 버전 0개, 집계 결과 동일. 공개 거래 데이터 541,907행 재적재 시 새 행 0개.
-- **복구:** SQLite와 [PostgreSQL 16.16](https://github.com/Ajsjee3/Ajsjee3/actions/runs/52778850181)에서 별도 DB로 복원한 뒤 데이터와 6개 조회 응답의 일치를 확인했습니다. 실운영 배포는 미검증입니다.
+- **복구:** SQLite와 [PostgreSQL 16.16](https://github.com/Ajsjee3/Ajsjee3/actions/runs/52778850181)에서 별도 DB로 복원한 뒤 데이터와 6개 조회 응답의 일치를 확인했습니다. [Docker 배포 리허설](https://github.com/Ajsjee3/Ajsjee3/actions/runs/52826043673/job/163523563854)로 조회 권한 분리와 재배포 후 주문 보존을 검증했습니다. 실운영 배포는 미검증입니다.
 
 [코드와 실행 방법](https://github.com/Ajsjee3/Ajsjee3/blob/main/projects/orderlens/README.md) · [설계](https://github.com/Ajsjee3/Ajsjee3/blob/main/projects/orderlens/docs/design.md) · [검증 결과](https://github.com/Ajsjee3/Ajsjee3/blob/main/projects/orderlens/docs/validation.md) · [개발 기록](https://github.com/Ajsjee3/Ajsjee3/blob/main/projects/orderlens/docs/progress.md)
 
@@ -42,7 +42,7 @@
 - **AI:** RAG, 문서 검색, LLM 기반 서비스
 - **Engineering:** Git, 자동 테스트, 마이그레이션, 장애 복구, 재현 가능한 검증
 
-OrderLens의 초기 구현 및 v0.15.0까지 코드·실행 검증에는 Codex를 활용했습니다. [기여 범위](https://github.com/Ajsjee3/Ajsjee3/blob/main/projects/orderlens/CONTRIBUTING.md)와 [개인 학습 기록](https://github.com/Ajsjee3/Ajsjee3/blob/main/projects/orderlens/docs/learning_log.md)을 별도로 관리하며, 프로젝트에 사용된 개념을 직접 이해하고 설명할 수 있도록 공부하고 있습니다.
+OrderLens의 초기 구현 및 v0.16.0까지 코드·실행 검증에는 Codex를 활용했습니다. [기여 범위](https://github.com/Ajsjee3/Ajsjee3/blob/main/projects/orderlens/CONTRIBUTING.md)와 [개인 학습 기록](https://github.com/Ajsjee3/Ajsjee3/blob/main/projects/orderlens/docs/learning_log.md)을 별도로 관리하며, 프로젝트에 사용된 개념을 직접 이해하고 설명할 수 있도록 공부하고 있습니다.
 
 ## 이전 프로젝트
 
