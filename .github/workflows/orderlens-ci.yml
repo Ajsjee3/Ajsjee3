@@ -29,6 +29,10 @@ jobs:
           cache-dependency-path: projects/orderlens/requirements.lock
       - run: python -m pip install -r requirements.lock
       - run: python -m scripts.check
+      - name: Exercise seller demo in Chrome
+        run: |
+          python -m pip install selenium==4.29.0
+          python -m scripts.check_assistant_ui
   postgres-integration:
     runs-on: ubuntu-latest
     timeout-minutes: 10

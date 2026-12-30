@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request, Security
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.security import APIKeyHeader
 from pydantic import AwareDatetime, NaiveDatetime
 from sqlalchemy import select, text
@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 
 from orderlens import __version__
 from orderlens.analytics import attention_orders, metrics, order_page, quality_summary
+from orderlens.assistant import AssistantReply, AssistantRequest, answer
 from orderlens.config import Settings
 from orderlens.db import make_engine
 from orderlens.grounded_answer import ExtractiveGroundedAnswerer
@@ -238,6 +239,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     def answer_knowledge(payload: GroundedAnswerRequest, request: Request):
         return request.app.state.answerer.answer(payload.query).as_dict()
+
+    @app.get("/assistant", response_class=HTMLResponse, include_in_schema=False)
+    def assistant_page(request: Request):
+        shell = files("orderlens.data").joinpath("assistant.html").read_text("utf-8")
+        if getattr(request.app.state, "synthetic_demo", False):
+            shell = shell.replace(
+                'data-demo="false"', 'data-demo="true" data-reader="orderlens-synthetic-reader"'
+            )
+        return HTMLResponse(shell, headers={
+            "Cache-Control": "no-store",
+            "Referrer-Policy": "no-referrer",
+            "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; "
+                                       "style-src 'unsafe-inline'; connect-src 'self'; "
+                                       "base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+        })
+
+    @router.post("/assistant", tags=["assistant"], response_model=AssistantReply)
+    def seller_assistant(payload: AssistantRequest, session: Db, response: Response):
+        """기준 시각의 주문 요약, 지연 우선순위, 미발송 안내 초안만 반환합니다."""
+        response.headers["Cache-Control"] = "no-store"
+        return answer(session, payload, utc(payload.as_of))
 
     @router.get("/brief", tags=["analytics"])
     def brief(request: Request, session: Db, as_of: AwareDatetime | None = None):

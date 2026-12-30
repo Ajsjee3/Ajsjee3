@@ -38,6 +38,31 @@ py -3.12 -m venv .venv
 
 데모의 기준 시각은 **2026-09-08 00:00 UTC**로 고정됩니다. 처음 적재하면 정상 버전 300개, 중복 5개, 오류 4개가 나옵니다. 최신 주문은 120건이며, 배송 지연 미완료 주문은 40건입니다. 재전송 때 새로 저장되는 주문 버전은 0개입니다. 이 수치는 실제 사업 성과가 아닌 합성 데이터 검증 결과입니다.
 
+### 운영 비서 시작하기
+
+위에서 의존성을 설치한 뒤 Linux·macOS는 `python -m scripts.assistant_demo`, Windows PowerShell은 `.\.venv\Scripts\python.exe -m scripts.assistant_demo`를 실행합니다. [데모 화면](http://127.0.0.1:8017/assistant)을 열고 아래 순서로 확인하세요. 종료는 Ctrl+C입니다.
+
+1. 전체 요약에서 지연 40건을 확인합니다. 첫 5건 아래에서 ‘더 보기’를 선택합니다.
+2. 마켓 A를 선택하면 지연 14건이 보입니다. ‘안내문 초안’을 눌러 출고 확인과 운송장 확인의 문구를 비교합니다.
+3. 문구를 고친 뒤 필요할 때 복사합니다. 새 질문을 하거나 판매 경로를 바꾸면 수정한 내용은 사라집니다. 고객에게 보내는 기능은 없습니다.
+
+일반 서버에서는 아래 2절에 따라 스키마를 준비하고 예제 주문을 등록합니다. [일반 서버 화면](http://127.0.0.1:8000/assistant)에서 조회용 키를 입력합니다. 페이지에는 키나 저장 주문이 포함되지 않으며 브라우저 저장소에 키를 저장하지 않습니다. 일반 서버는 요청 시각을 사용하고 데모는 시각이 고정됩니다. 판매 경로는 드롭다운에서 선택하며 한 응답은 최대 100건입니다.
+
+```bash
+curl http://127.0.0.1:8000/v1/assistant \
+  -H "X-API-Key: $ORDERLENS_READ_ONLY_API_KEY" -H 'Content-Type: application/json' \
+  -d '{"query":"지연 안내 초안 써줘","source":"market_a","as_of":"2026-09-08T00:00:00Z","limit":2}'
+```
+
+위 명령에는 2절에서 설정한 조회 키가 필요합니다. 마켓 A에 해당하는 지연 14건 중 2건을 반환합니다. 기본 `limit`은 5이고, `as_of`를 지정할 때 시간대를 포함하세요. 지원 범위 밖으로 판단하면 `intent=unsupported`이며 숫자는 null, 목록은 비어 있습니다. 조회한 결과 주문이 없을 때는 건수가 0입니다.
+
+브라우저 자동 검사는 Chrome과 버전이 맞는 ChromeDriver가 PATH에 있는 환경에서 실행합니다. 시연과 일반 서버에는 Selenium이 필요하지 않습니다.
+
+```bash
+python -m pip install selenium==4.29.0
+python -m scripts.check_assistant_ui
+```
+
 ### 공개 거래 파일을 DB에 적재
 
 [공개 데이터 안내](public_retail.md)에 따라 CSV를 정제한 뒤 최신 스키마를 적용하고 적재합니다. 아래 SQLite 파일은 학습용 예시이며 기존 DB와 다른 경로를 사용합니다.
@@ -132,6 +157,7 @@ python -m uvicorn orderlens.main:app --host 127.0.0.1 --port 8000
 | GET /v1/orders/attention | 배송 예정 시각이 지난 미완료 주문 조회 |
 | POST /v1/knowledge/search | 업무 문서 검색, 점수 기준 미달 보류와 문서 ID·버전·근거 반환 |
 | POST /v1/knowledge/answer | 1위 문서 본문과 ID·버전·인용문을 한 계약으로 반환; 기준 미달 시 보류 |
+| POST /v1/assistant | 한국어 질문으로 주문 요약·지연 목록·상태별 검토 문안 조회 |
 | GET /v1/brief | 운영 지표와 관련 문서를 연결한 규칙 기반 요약 |
 
 상태 확인 경로와 API 문서는 공개되며 /v1 API는 X-API-Key를 확인합니다. 고객에게 연락하거나 주문을 변경하는 동작은 구현하지 않았습니다.

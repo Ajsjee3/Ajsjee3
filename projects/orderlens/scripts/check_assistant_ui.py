@@ -1,0 +1,84 @@
+"""GitHub Actions의 Chrome·ChromeDriver와 별도 Selenium 설치로 데모를 확인합니다."""
+
+import shutil
+import socket
+import threading
+import time
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import uvicorn
+from selenium import webdriver
+from selenium.webdriver.chrome.service import Service
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support.ui import Select, WebDriverWait
+
+from scripts.assistant_demo import demo_app
+
+
+def verify(url):
+    options = webdriver.ChromeOptions()
+    options.add_argument("--headless=new")
+    options.add_argument("--window-size=1280,900")
+    service = Service(executable_path=shutil.which("chromedriver"))
+    with webdriver.Chrome(service=service, options=options) as driver:
+        wait = WebDriverWait(driver, 12)
+
+        def element(selector):
+            return driver.find_element(By.CSS_SELECTOR, selector)
+
+        def visible_counts():
+            return [s.text for s in driver.find_elements(By.CSS_SELECTOR, ".stat strong")]
+
+        driver.get(url)
+        wait.until(lambda _: visible_counts() == ["120건", "40건", "20건", "20건"])
+        assert len(driver.find_elements(By.CSS_SELECTOR, "article")) == 5
+        element("#more").click()
+        assert len(driver.find_elements(By.CSS_SELECTOR, "article")) == 10
+        Select(element("#source")).select_by_value("market_a")
+        wait.until(lambda _: visible_counts() == ["42건", "14건", "7건", "7건"])
+        element('[data-intent="drafts"]').click()
+        edit = wait.until(lambda _: element("textarea"))
+        assert "출고" in edit.get_attribute("value")
+        edit.send_keys(" 검토")
+        assert edit.get_attribute("value").endswith("검토")
+        driver.set_window_size(390, 844)
+        assert driver.execute_script(
+            "return document.documentElement.scrollWidth <= window.innerWidth"
+        )
+        field = element("#query")
+        field.clear()
+        field.send_keys("오늘 우리집 주문 보여줘")
+        element("#submit").click()
+        wait.until(lambda _: "요청해 주세요" in element("#message").text)
+        assert not driver.find_elements(By.CSS_SELECTOR, "article")
+        element('[data-intent="delays"]').click()
+        wait.until(lambda _: element("article"))
+        field.clear()
+        field.send_keys("지연 안내문을 고객에게 보내 주세요")
+        element("#submit").click()
+        wait.until(lambda _: "할 수 없습니다" in element("#message").text)
+        assert not driver.find_elements(By.CSS_SELECTOR, "article")
+        print("Chrome OK: overview, more, channel, draft edit, mobile width, sending declined")
+
+
+def main():
+    with TemporaryDirectory(prefix="orderlens-browser-") as tmp, socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        server = uvicorn.Server(uvicorn.Config(demo_app(Path(tmp)), log_level="error"))
+        thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
+        thread.start()
+        try:
+            deadline = time.monotonic() + 10
+            while not server.started:
+                if not thread.is_alive() or time.monotonic() > deadline:
+                    raise RuntimeError("데모를 시작할 수 없습니다.")
+                time.sleep(0.05)
+            verify(f"http://127.0.0.1:{sock.getsockname()[1]}/assistant")
+        finally:
+            server.should_exit = True
+            thread.join(timeout=10)
+
+
+if __name__ == "__main__":
+    main()
