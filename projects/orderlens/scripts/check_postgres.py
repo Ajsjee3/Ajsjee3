@@ -10,7 +10,6 @@ from tempfile import TemporaryDirectory
 
 from fastapi.testclient import TestClient
 from sqlalchemy import func, inspect, select, text
-from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
 import orderlens.models  # noqa: F401
@@ -30,6 +29,7 @@ from orderlens.retail import COLUMNS, file_sha256, transform_file
 from orderlens.retail_analytics import RETAIL_QUERY_INDEX, retail_summary
 from orderlens.retail_db import RetailLoadError, run_retail_load
 from scripts.generate_demo import AS_OF, generate_rows
+from scripts.postgres_restore import connection_options, verify_restore
 
 RETAIL_PLAN_SQL = """
 EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)
@@ -46,11 +46,7 @@ def required_test_url() -> str:
     database_url = os.getenv("ORDERLENS_POSTGRES_TEST_URL")
     if not database_url:
         raise RuntimeError("ORDERLENS_POSTGRES_TEST_URL이 필요합니다.")
-    parsed = make_url(database_url)
-    if not parsed.drivername.startswith("postgresql"):
-        raise RuntimeError("PostgreSQL 테스트 URL만 허용합니다.")
-    if not (parsed.database or "").endswith("_test"):
-        raise RuntimeError("실수로 운영 DB를 지우지 않도록 이름이 _test로 끝나야 합니다.")
+    connection_options(database_url)
     return database_url
 
 
@@ -314,6 +310,8 @@ def main() -> None:
     ):
         raise AssertionError("PostgreSQL이 GBP 소수 금액·지역 시각을 보존하지 못했습니다.")
 
+    restore_evidence = verify_restore(database_url)
+    print("PostgreSQL restore: " + json.dumps(restore_evidence, ensure_ascii=False))
     synthetic_sha256 = "b" * 64
     with TestClient(app, headers={"X-API-Key": "orderlens-postgres-ci-key"}) as client:
         response = client.get("/v1/retail/summary", params={
@@ -438,6 +436,7 @@ def main() -> None:
         engine.dispose()
 
     evidence = {
+        "restore": restore_evidence,
         "database": "ephemeral_postgresql_service",
         "postgresql_version": server_version,
         "head_revision": head_revision(),

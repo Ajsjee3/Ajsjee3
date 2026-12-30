@@ -1,5 +1,11 @@
 # 개발 기록
 
+## 2026-12-31 · 별도 PostgreSQL DB로 복원
+
+12월 28일 [PR #16](https://github.com/Ajsjee3/Ajsjee3/pull/16)의 설치 실패를 해결했습니다. DB 서비스의 도구로 바이너리 덤프를 전달해 7개 테이블, 리비전과 모델, 여섯 조회 결과, 원본 보존·정리를 확인했습니다. [실행과 한계](postgres_restore_review.md) · [비교](portfolio_review.md).
+
+Python 3.12.16, SQLite 3.55.0에서 `python -m scripts.check` 통과. Ruff, 141개 테스트(의존성 경고 2건), 마이그레이션 왕복·실패 복구·SQLite 복원·검색 및 인용 평가·실제 HTTP를 실행했습니다. PostgreSQL 16.16은 GitHub Actions에서 확인했습니다. 다음은 조회 권한과 적재 권한 구분 후 격리 배포 리허설입니다.
+
 ## 2026-12-14 · 0.15.0
 
 새 기능보다 복구 근거의 공백을 우선해 SQLite 백업·복원 실험을 기본 검사에 추가했습니다. 임시 DB에 합성 주문 120건·거래 2행을 넣고 앱 연결을 닫은 뒤 SQLite backup API로 보관합니다. 원본의 Germany 거래를 삭제해 0건을 확인한 다음 별도 DB로 복원합니다. 전체 스키마·행 덤프 일치, integrity_check=ok, 외래키 위반 0, 여섯 조회 응답 일치와 GBP 2.500000 복원을 확인했습니다. 경로 인자를 받지 않아 기존 사용자 DB를 변경하지 않습니다.

@@ -1,4 +1,28 @@
-# 누적 완성도 · 2026-12-14
+# OrderLens 누적 검토
+
+## 2026-12-31 · PostgreSQL 복원
+
+시작 main `55583a6e1ef508fb08964facad63674a24081f09`. 열린 PR #16, 취업 상태 preparing. 설치 실패를 먼저 해결해 [복원 기준과 결과](postgres_restore_review.md)를 연결했습니다. [계획](../../../docs/development_plan.md) · [개발 기록](progress.md) · [공고 재검토](market_review.md).
+
+| 영역 | 판정과 근거 |
+|---|---|
+| 문제·사용자 흐름 | 부분 완료. 합성 주문 적재부터 복원 후 조회까지 재현, 실사용자 평가는 없음 |
+| 출처·품질 | 구현 범위 완료. 중복과 오류, 소수 금액·출처 회귀. 전체 UCI 재적재는 과거 기록 |
+| API·DB | 부분 완료. PostgreSQL 16.16의 7개 테이블·모델·리비전과 6개 조회 비교 통과. 동시 쓰기 미검증 |
+| 테스트·재현 | 이번 범위 완료. Python 3.12.16·SQLite 3.55.0, 141개 통과·경고 2개, 실제 HTTP와 [CI](https://github.com/Ajsjee3/Ajsjee3/actions/runs/52778850181) 통과 |
+| 인증·배포·복구 | 부분 완료. 두 DB 복원 검증. API 권한 구분과 배포 리허설은 다음 단계 |
+| 성능·검색 | 부분 완료. 고정 32문항 재실행, 오인용 7건 한계 유지. 실사용 부하 미측정 |
+| 문서·시연 | 부분 완료. 실행 방법과 한계 기록, 실제 배포·판매자 피드백 없음 |
+| 기여·설명 | 미평가. Codex 구현 및 검사, 본인 직접 학습 여부 미확인 |
+
+### 12월 31일 비교 확인
+
+아래 12월 14일 항목에 연결된 두 저장소의 main과 개별 파일, 마지막 변경, 본인 경력 페이지를 다시 읽었습니다. 같은 SHA이므로 파일 링크는 아래에 유지합니다. 외부 코드를 실행하지 않았습니다. 두 공개 이력은 오래된 본인 진술이며 지원 당시 제출 자료 여부는 확인되지 않았습니다.
+
+- [6mini/sixat](https://github.com/6mini/sixat/tree/42510b6daa3548d6a43de4cd953d8e4882354086) · [2022년 데이터 엔지니어 경력 회고](https://yoonminlee.com/2022-retrospect). 2022-03-25 종료 기록, README·DAG의 작업 순서와 Compose 볼륨을 확인했습니다. 별도 테스트나 복원 절차는 확인하지 못했습니다. OrderLens에서는 저장 장치 지정 외에 복원 후 내용까지 비교합니다.
+- [JaegeonYu/yesterday-s-Trip](https://github.com/JaegeonYu/yesterday-s-Trip/tree/6240d83c5943953750eda8f0e7fba96e62c20d90) · [2024년 9월 emro 경력 표기](https://jaegeonyu.github.io/developer-portfolio/). 2024-08-13 SSE 설명 갱신, 실행 변수·Dockerfile·조건별 검색 API와 contextLoads 테스트를 확인했습니다. 서비스의 응답 보존은 별도 검증이 필요해 OrderLens에서는 복원 전후 여섯 조회를 비교합니다.
+
+## 이전 기록 · 2026-12-14
 
 시작 main: `21b40b88c8f5a1a05071f08e7bb82130d7526774` (0.14.0). 열린 이슈·PR 없음, 취업 상태 preparing. 이번 변경은 0.15.0이며 주 6~10시간 복습 범위로 SQLite 백업·복원 근거를 보완합니다. 채용 공고 검토일은 2026-11-30으로 14일 경과해 재조사하지 않았습니다. 다른 특강 프로젝트의 신규 파일은 보존했습니다.
 

@@ -103,7 +103,9 @@ curl 'http://127.0.0.1:8000/v1/orders?source=market_a&status=paid&limit=2&offset
 
 **0.15.0:** `python -m scripts.check_sqlite_restore`는 임시 SQLite에 합성 주문 120건과 거래 2행을 적재하고 백업합니다. 원본의 Germany 거래를 삭제한 뒤 별도 DB에 복원해 전체 스키마·행과 주문·지표·품질·출처·거래·readiness 응답이 백업 시점과 같은지 검사합니다. [결과](artifacts/sqlite_restore.json)에 환경과 한계를 남겼습니다. 기본 검사에도 포함됩니다.
 
-앱 연결과 쓰기를 닫은 상태의 실험이며 기존 DB 경로를 받지 않습니다. 복원 API 검사는 ASGI TestClient이고 기존 실제 Uvicorn HTTP 검사와 구분합니다. PostgreSQL 복원, 동시 쓰기, 손상된 백업, 외부 보관과 복구 시간은 미검증입니다. 다음은 PostgreSQL의 별도 임시 DB 복원 검증입니다.
+앱 연결과 쓰기를 닫은 상태의 실험이며 기존 DB 경로를 받지 않습니다. 복원 API 검사는 ASGI TestClient이고 기존 실제 Uvicorn HTTP 검사와 구분합니다. 동시 쓰기, 손상된 백업, 외부 보관과 복구 시간은 미검증입니다.
+
+PostgreSQL 16.16에서도 별도 빈 DB로 복원해 7개 테이블의 행, 모델과 리비전, 6개 API 결과, 원본 보존과 임시 DB 제거를 검증했습니다. [재현 방법과 한계](docs/postgres_restore_review.md)에서 실행 결과를 확인할 수 있습니다.
 
 **0.14.0:** 집계 응답의 `loaded_source_count`는 DB 전체의 적재 완료 파일 수입니다. `data_status`는 `not_loaded`(완료 파일 없음), `no_matching_rows`(적재는 있지만 조회 조건에 해당하는 비취소 행 없음), `available`(조회 행 있음)입니다. 파일 수와 집계를 한 SQL 문장에서 읽어 별도 조회 사이의 상태 차이를 피합니다. 원천 데이터 전체 수집 완료나 적재 작업 실행 중 여부를 뜻하지는 않습니다.
 
