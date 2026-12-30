@@ -67,7 +67,7 @@ textarea{display:block;width:100%;margin:7px 0;resize:vertical;font-size:15px}.d
     <div id="list"></div>
     <button id="more" type="button" hidden>더 보기</button>
   </section>
-  <footer>기준 시각까지 등록된 주문별 최신 상태를 사용합니다. 결제 또는 배송 중 상태로 배송 예정 시각을 넘기면 지연으로 분류합니다.<br>
+  <footer>매장에 등록된 누적 주문을 확인합니다. 개인 주문 조회와 기간별 조회는 지원하지 않습니다. 결제 또는 배송 중 상태로 배송 예정 시각을 넘기면 지연으로 분류합니다.<br>
   질문은 로컬 분류기로 처리합니다. 안내문은 상태별 예시이며 수정 내용은 저장되지 않습니다. 주문 변경과 메시지 발송은 하지 않습니다.</footer>
 </main>
 <script>
@@ -144,7 +144,7 @@ function render(data){
 async function ask(){
   const seq = ++requestNumber;
   clearResult();
-  const key = demo ? 'orderlens-synthetic-reader' : byId('key').value.trim();
+  const key = demo ? document.body.dataset.reader : byId('key').value.trim();
   if(!key){byId('message').textContent='조회용 API 키를 입력하세요.'; byId('key').focus(); return;}
   const body = {query:byId('query').value.trim() || chips[0].dataset.query,limit:100,source:byId('source').value || null};
   if(demo) body.as_of = '2026-09-08T00:00:00Z';

@@ -50,7 +50,8 @@ EXAMPLES = {
 OUT_OF_SCOPE = re.compile(
     r"환불|취소|반품|보내|발송|전송|연락해|결제해|삭제|변경|수정|처리해|매출|수익|재고|"
     r"쿠폰|할인|배송비|지연율|지연률|언제|도착일|어제|지난주(?!문)|이번주(?!문)|지난달|이번달|"
-    r"내일|원인|사유|이유|왜|몇시|마켓|자사몰|[a-z0-9]"
+    r"내일|원인|사유|이유|왜|몇시|마켓|자사몰|[a-z0-9]|우리집|내주문|제주문|개인주문|"
+    r"주문번호|연락처|전화번호|주소|고객명|수취인|님주문|오늘접수|오늘들어온"
 )
 
 
@@ -89,6 +90,9 @@ def classify(query: str) -> str:
         scores[label] = max(scores[label], score)
     best, runner_up, _ = sorted(scores, key=scores.get, reverse=True)
     if scores[best] < 0.28 or scores[best] - scores[runner_up] < 0.045:
+        return "unsupported"
+    # 주문 조회만 요청한 질문을 지연 목록으로 바꾸지 않습니다.
+    if best == "delays" and not re.search("지연|늦|기한|예정|먼저|부터|확인|밀린", text):
         return "unsupported"
     # 지연이라는 단어만 비슷한 문장을 안내문 요청으로 해석하지 않습니다.
     if best == "drafts" and not re.search("초안|안내|문자|문구|메시지|사과문|뭐라고", text):

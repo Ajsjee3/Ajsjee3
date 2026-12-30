@@ -244,7 +244,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def assistant_page(request: Request):
         shell = files("orderlens.data").joinpath("assistant.html").read_text("utf-8")
         if getattr(request.app.state, "synthetic_demo", False):
-            shell = shell.replace('data-demo="false"', 'data-demo="true"')
+            shell = shell.replace(
+                'data-demo="false"', 'data-demo="true" data-reader="orderlens-synthetic-reader"'
+            )
         return HTMLResponse(shell, headers={
             "Cache-Control": "no-store",
             "Referrer-Policy": "no-referrer",

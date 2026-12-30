@@ -4,12 +4,13 @@
 
 ## 대표 프로젝트
 
-### [OrderLens | 주문 데이터 분석 API](https://github.com/Ajsjee3/Ajsjee3/tree/main/projects/orderlens)
+### [OrderLens | 쇼핑몰 사장님을 위한 AI 운영 비서](https://github.com/Ajsjee3/Ajsjee3/tree/main/projects/orderlens)
 
-중복 전송과 주문 상태 변경에도 주문 수와 금액 집계가 정확하게 유지되도록 설계한 데이터 처리 API입니다.
+한국어로 질문하면 주문 현황과 배송이 지연된 주문을 확인할 수 있습니다. 판매자는 주문별로 출고 여부나 운송장 이력을 확인한 뒤 고객 안내 초안을 검토합니다.
 
 - **기술:** Python, FastAPI, SQLAlchemy, PostgreSQL, SQLite, Alembic, pytest
-- **주요 기능:** 버전별 주문 적재, 중복·충돌 감지, SQL 집계, 적재 실패 복구, 운영 문서 검색
+- **운영 비서** · 로컬 TF-IDF 질문 분류, 최신 주문 SQL 집계, 배송 지연 우선순위와 상태별 안내 초안. 고객에게 자동 발송하지 않습니다.
+- **[브라우저 데모](https://github.com/Ajsjee3/Ajsjee3/tree/main/projects/orderlens#브라우저-데모)** · 합성 주문 120건 중 지연 40건을 출고 확인 20건과 운송장 확인 20건으로 분류합니다.
 - **검증:** 합성 주문 309행 재전송 시 새 버전 0개, 집계 결과 동일. 공개 거래 데이터 541,907행 재적재 시 새 행 0개.
 - **복구:** SQLite와 [PostgreSQL 16.16](https://github.com/Ajsjee3/Ajsjee3/actions/runs/52778850181)에서 별도 DB로 복원한 뒤 데이터와 6개 조회 응답의 일치를 확인했습니다. [Docker 배포 리허설](https://github.com/Ajsjee3/Ajsjee3/actions/runs/52826043673/job/163523563854)로 조회 권한 분리와 재배포 후 주문 보존을 검증했습니다. 실운영 배포는 미검증입니다.
 
@@ -42,7 +43,7 @@
 - **AI:** RAG, 문서 검색, LLM 기반 서비스
 - **Engineering:** Git, 자동 테스트, 마이그레이션, 장애 복구, 재현 가능한 검증
 
-OrderLens의 초기 구현 및 v0.16.0까지 코드·실행 검증에는 Codex를 활용했습니다. [기여 범위](https://github.com/Ajsjee3/Ajsjee3/blob/main/projects/orderlens/CONTRIBUTING.md)와 [개인 학습 기록](https://github.com/Ajsjee3/Ajsjee3/blob/main/projects/orderlens/docs/learning_log.md)을 별도로 관리하며, 프로젝트에 사용된 개념을 직접 이해하고 설명할 수 있도록 공부하고 있습니다.
+OrderLens의 초기 구현 및 v0.17.0까지 코드·실행 검증에는 Codex를 활용했습니다. [기여 범위](https://github.com/Ajsjee3/Ajsjee3/blob/main/projects/orderlens/CONTRIBUTING.md)와 [개인 학습 기록](https://github.com/Ajsjee3/Ajsjee3/blob/main/projects/orderlens/docs/learning_log.md)을 별도로 관리하며, 프로젝트에 사용된 개념을 직접 이해하고 설명할 수 있도록 공부하고 있습니다.
 
 ## 이전 프로젝트
 

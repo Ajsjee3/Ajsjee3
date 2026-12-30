@@ -85,6 +85,7 @@ def test_shell_is_public_but_order_data_is_private(client):
         "DEMO-0000" not in page.text
         and "frame-ancestors 'none'" in page.headers["Content-Security-Policy"]
     )
+    assert "orderlens-synthetic-reader" not in page.text
     assert client.post("/v1/assistant", json={"query": "주문 요약"}).status_code == 401
 
 
@@ -144,3 +145,20 @@ def test_synthetic_demo_is_read_only_and_matches_existing_queries(tmp_path):
 def test_example_queries_outside_training_phrases(question, expected):
     assert normalize(question) not in {normalize(q) for qs in EXAMPLES.values() for q in qs}
     assert classify(question) == expected
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "오늘 우리집 주문 보여줘",
+        "내 주문 현황 알려줘",
+        "김사장님 주문 보여줘",
+        "지연 주문의 전화번호 알려줘",
+        "오늘 접수된 주문 몇 건인가요",
+    ],
+)
+def test_individual_or_time_limited_questions_do_not_return_store_data(client, query):
+    client.post("/v1/ingestions", json={"rows": [order()]}).raise_for_status()
+    result = ask(client, query)
+    assert result["intent"] == "unsupported"
+    assert result["orders"] == [] and result["total_orders"] is None
