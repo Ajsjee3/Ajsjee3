@@ -1,5 +1,13 @@
 # 개발 기록
 
+## 2026-12-31 · 0.17.1 · 조건을 무시한 매장 조회 방지
+
+시작 main `235d5cae7c639bf8481527991371b4777a5542f3`. [기존 세 운영 조건](https://github.com/Ajsjee3/Ajsjee3/actions/runs/52828505021)은 모두 통과했습니다. ‘최근 한 달 배송 지연’에 누적 결과가 나왔습니다. [질문 48개와 기존 결과](https://github.com/Ajsjee3/Ajsjee3/commit/be26cbf91911878912ad6d4f33f1b88b2908d71c)를 먼저 남긴 뒤 조건이 불명확하면 조회 전에 멈추도록 수정했습니다.
+
+Linux · Python 3.12.16 · SQLite 3.55.0 · requirements.lock. `python -m scripts.check`로 변경 전 185개, 변경 후 189개 통과, 기존 의존성 경고 2개. Ruff, 네 리비전 왕복, 실패 복구와 SQLite 별도 복원, 주문 재전송, 검색·인용 평가와 Uvicorn HTTP를 확인했습니다. [분류 오류 비교](validation.md) · [누적 검토](portfolio_review.md) · [후속 계획](../../../docs/development_plan.md).
+
+연습은 첫 커밋의 실패 목록에서 ‘오늘 오전 배송 지연 목록’을 찾고, 수정 후 데모에서 ‘배송 지연 목록 보여 주세요’와 번갈아 입력해 보류와 실제 조회를 구분하는 것입니다. 다음은 합성 CSV의 저장 전 미리보기입니다. 실제 판매자 의견과 직접 학습은 확인된 경우에만 별도로 기록합니다.
+
 ## 2026-12-31 · 0.17.0 · 판매자 운영 비서
 
 [기존 복원](https://github.com/Ajsjee3/Ajsjee3/pull/16)과 [권한·배포](https://github.com/Ajsjee3/Ajsjee3/pull/17)가 반영된 main `780cee1cda04b5a67517800e1a3d28b2e082dbe4`에서 시작했습니다. 주문 120건 중 어떤 건부터 확인해야 하는지 알기 위해 지표와 목록을 따로 읽어야 했습니다. 이제 [한 화면](../README.md#브라우저-데모)에서 경로별 요약, 오래 지연된 주문, 미발송 문구를 확인할 수 있습니다.

@@ -47,19 +47,21 @@ def verify(url):
             "return document.documentElement.scrollWidth <= window.innerWidth"
         )
         field = element("#query")
-        field.clear()
-        field.send_keys("오늘 우리집 주문 보여줘")
-        element("#submit").click()
-        wait.until(lambda _: "요청해 주세요" in element("#message").text)
-        assert not driver.find_elements(By.CSS_SELECTOR, "article")
-        element('[data-intent="delays"]').click()
-        wait.until(lambda _: element("article"))
+        for query in ("최근 한 달 배송 지연", "오늘 우리집 주문 보여줘"):
+            field.clear()
+            field.send_keys(query)
+            element("#submit").click()
+            wait.until(lambda _: "기간별·개인별" in element("#message").text)
+            assert not visible_counts() and not driver.find_elements(By.CSS_SELECTOR, "textarea")
+            assert not driver.find_elements(By.CSS_SELECTOR, "article")
+            element('[data-intent="delays"]').click()
+            wait.until(lambda _: element("article"))
         field.clear()
         field.send_keys("지연 안내문을 고객에게 보내 주세요")
         element("#submit").click()
         wait.until(lambda _: "할 수 없습니다" in element("#message").text)
         assert not driver.find_elements(By.CSS_SELECTOR, "article")
-        print("Chrome OK: overview, more, channel, draft edit, mobile width, sending declined")
+        print("Chrome OK: overview, more, channel, draft edit, mobile width, period cleared, sending declined")
 
 
 def main():

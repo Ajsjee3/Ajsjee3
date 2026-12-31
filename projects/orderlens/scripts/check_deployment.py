@@ -77,6 +77,11 @@ def main():
         assistant = request(port, "POST", "/v1/assistant", 200, reader, query)
         assert assistant["overdue_open_orders"] == 40 and not assistant["action_executed"]
         assert len(assistant["orders"]) == 2 and all(r["draft"] for r in assistant["orders"])
+        for question in ("최근 한 달 배송 지연", "가람 고객 주문 요약", "주문 요약과 안내문"):
+            reply = request(port, "POST", "/v1/assistant", 200, reader, {**query, "query": question})
+            assert reply["intent"] == "unsupported"
+            assert not reply["orders"] and reply["total_orders"] is None
+        print("scope OK: period, individual and mixed requests returned no orders")
         print("roles OK: invalid 401, read-only ingestion 403, writer 200, 120 orders / 40 late")
         # 볼륨만 남기고 DB·마이그레이션·API 컨테이너를 새로 만듭니다.
         compose("down")

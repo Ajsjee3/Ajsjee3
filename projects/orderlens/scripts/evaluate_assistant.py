@@ -9,7 +9,7 @@ QUESTIONS = Path(__file__).resolve().parents[1] / "tests/fixtures/assistant_ques
 UNSUPPORTED = {"period", "individual", "mixed"}
 
 
-def evaluate():
+def evaluate(predict=classify):
     groups = json.loads(QUESTIONS.read_text(encoding="utf-8"))
     if groups.keys() != EXAMPLES.keys() | UNSUPPORTED:
         raise ValueError("평가 범주가 다릅니다.")
@@ -24,7 +24,7 @@ def evaluate():
             if not key or key in seen:
                 raise ValueError(f"빈 질문 또는 예문·평가 질문 중복: {query}")
             seen.add(key)
-            actual = classify(query)
+            actual = predict(query)
             if actual == expected:
                 hits += 1
                 continue

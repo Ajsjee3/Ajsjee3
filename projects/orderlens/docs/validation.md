@@ -1,5 +1,19 @@
 # 검증 기록
 
+## 2026-12-31 · 0.17.1 · 기간이나 개인을 지정했을 때
+
+[합성 질문 48개](../tests/fixtures/assistant_questions.json)를 먼저 고정했습니다. 예문과 정규화 후 같은 질문은 평가기가 거부합니다. 개발 과정에서 실패 사례를 보며 표현과 예문을 보완했으므로 독립 평가나 실제 판매자 정확도로 해석할 수 없습니다.
+
+| 확인 항목 | [변경 전](https://github.com/Ajsjee3/Ajsjee3/blob/be26cbf91911878912ad6d4f33f1b88b2908d71c/projects/orderlens/artifacts/assistant_evaluation.json) | [변경 후](../artifacts/assistant_evaluation.json) |
+|---|---|---|
+| 기간·개인·복합 요청을 수용한 수 (각 8개) | 6 + 8 + 7 = 21 | 0 + 0 + 0 = 0 |
+| 요약·지연·초안을 맞힌 수 (각 8개) | 6 + 4 + 5 = 15 | 7 + 7 + 7 = 21 |
+| 지원 질문 보류 / 다른 업무로 연결 | 7 / 2 | 3 / 0 |
+
+`projects/orderlens`에서 `python -m scripts.evaluate_assistant`로 실패 문장까지 확인할 수 있습니다. `python -m scripts.check`는 같은 질문을 [실제 HTTP](../artifacts/http_smoke.json)로도 보냅니다. 분류와 HTTP가 일치했고 보류 27건은 건수 네 필드가 null이고 목록은 비었습니다. 나머지 21건은 전체 120건 중 지연 40건, 첫 5건을 반환했고 초안은 해당 요청에만 있었습니다. ‘출고 확인할 순서가 궁금해’ 등 정상 질문 세 개는 여전히 보류합니다. 화면에서 해당 업무 버튼으로 다시 조회할 수 있습니다.
+
+[누적 검토](portfolio_review.md) · [실행 환경과 다음 작업](progress.md)
+
 ## 2026-11-16 · 0.11.0 로컬 검증
 
 Linux x86_64, Python 3.12.14, SQLite 3.53.1의 기존 `requirements.lock` 환경에서 `python -m scripts.check`를 실행했습니다. 종료 코드 0, Ruff 통과, pytest 113개 통과, 기존 의존성 경고 2종입니다. Alembic 네 리비전 왕복과 모델 일치, 공개 거래 강제 실패·복구, 주문 재전송, 실제 Uvicorn HTTP 8페이지·고유 주문 120건, 인용 답변·보류 응답도 함께 통과했습니다.

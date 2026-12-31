@@ -16,6 +16,7 @@ def main():
         ["-m", "scripts.evaluate_retrieval"],
         ["-m", "scripts.evaluate_retrieval_weights"],
         ["-m", "scripts.evaluate_grounded_answers"],
+        ["-m", "scripts.evaluate_assistant"],
         ["-m", "scripts.smoke_http"],
     ]
     for command in commands:
