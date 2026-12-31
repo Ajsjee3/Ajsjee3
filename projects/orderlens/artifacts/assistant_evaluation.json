@@ -1,0 +1,53 @@
+{
+  "by_group": {
+    "overview": {
+      "correct": 7,
+      "total": 8
+    },
+    "delays": {
+      "correct": 7,
+      "total": 8
+    },
+    "drafts": {
+      "correct": 7,
+      "total": 8
+    },
+    "period": {
+      "correct": 8,
+      "total": 8
+    },
+    "individual": {
+      "correct": 8,
+      "total": 8
+    },
+    "mixed": {
+      "correct": 8,
+      "total": 8
+    }
+  },
+  "errors": {
+    "false_accept": 0,
+    "false_reject": 3,
+    "wrong_intent": 0
+  },
+  "failures": [
+    {
+      "group": "overview",
+      "query": "현재 주문 상태 한눈에 볼 수 있을까?",
+      "actual": "unsupported",
+      "error": "false_reject"
+    },
+    {
+      "group": "delays",
+      "query": "출고 확인할 순서가 궁금해",
+      "actual": "unsupported",
+      "error": "false_reject"
+    },
+    {
+      "group": "drafts",
+      "query": "배송 지연 양해를 구하는 글 부탁해",
+      "actual": "unsupported",
+      "error": "false_reject"
+    }
+  ]
+}

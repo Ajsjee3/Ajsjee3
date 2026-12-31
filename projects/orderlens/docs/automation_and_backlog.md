@@ -2,11 +2,13 @@
 
 ## 지금 실행되는 자동화
 
-`python -m scripts.check`를 실행하면 코드 검사 → 테스트 → SQLite 마이그레이션 왕복 → 합성 데이터 생성 → 임시 DB 적재·재전송 → 지표·근거 출력 → 검색·제목 가중치·인용 답변 평가 → 실제 HTTP 시연이 순서대로 실행됩니다. 검사나 테스트가 실패하면 다음 단계로 진행하지 않습니다.
+`python -m scripts.check`를 실행하면 코드 검사 → 테스트 → SQLite 마이그레이션 왕복 → 합성 데이터 생성 → 임시 DB 적재·재전송 → 지표·근거 출력 → 검색·제목 가중치·인용 답변 및 운영 비서 질문 평가 → 실제 HTTP 시연이 순서대로 실행됩니다. 검사나 테스트가 실패하면 다음 단계로 진행하지 않습니다.
 
 GitHub Actions 설정도 포함되어 있습니다. 저장소에 올리고 Actions가 허용된 환경이면 push·pull request·수동 실행에 맞춰 같은 검사를 수행하도록 구성했습니다. 원격 실행 상태는 Ajsjee3/Ajsjee3 저장소의 Actions 탭에서 확인합니다.
 
-최근 채용 공고 검토일은 2026-10-26입니다. 원문과 모집 상태는 market_review.md에 기록했습니다. 반복 개발의 범위는 저장소 루트 docs/development_plan.md, 커리큘럼 비교는 docs/curriculum_alignment.md에 있습니다.
+최근 채용 공고 검토일과 원문은 [공고 기록](market_review.md)에서 확인합니다. 반복 개발의 범위는 저장소 루트 docs/development_plan.md, 커리큘럼 비교는 docs/curriculum_alignment.md에 있습니다.
+
+현재 진행 상황은 [누적 점검](portfolio_review.md)과 [개발 계획](../../../docs/development_plan.md)을 따릅니다. 아래 두 표는 0.11.0 당시 기록입니다.
 
 ## 기능별 상태
 

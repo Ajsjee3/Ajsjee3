@@ -94,7 +94,8 @@ def answer(session: Session, payload: AssistantRequest, as_of: datetime) -> Assi
     if intent == "unsupported":
         return AssistantReply(
             **common,
-            message="주문 요약, 배송 지연 목록, 지연 안내 초안 중 하나를 요청해 주세요. "
+            message="기간별·개인별 조회는 지원하지 않습니다. 매장의 누적 주문을 기준으로 "
+            "주문 요약, 배송 지연 목록, 지연 안내 초안 중 하나를 요청해 주세요. "
             "판매 경로는 필터에서 선택하세요. 주문 변경이나 발송은 할 수 없습니다.",
         )
     rows = worklist(session, as_of, payload.source, payload.limit)

@@ -43,7 +43,7 @@
 - **AI:** RAG, 문서 검색, LLM 기반 서비스
 - **Engineering:** Git, 자동 테스트, 마이그레이션, 장애 복구, 재현 가능한 검증
 
-OrderLens의 초기 구현 및 v0.17.0까지 코드·실행 검증에는 Codex를 활용했습니다. [기여 범위](https://github.com/Ajsjee3/Ajsjee3/blob/main/projects/orderlens/CONTRIBUTING.md)와 [개인 학습 기록](https://github.com/Ajsjee3/Ajsjee3/blob/main/projects/orderlens/docs/learning_log.md)을 별도로 관리하며, 프로젝트에 사용된 개념을 직접 이해하고 설명할 수 있도록 공부하고 있습니다.
+[OrderLens 기여 범위](https://github.com/Ajsjee3/Ajsjee3/blob/main/projects/orderlens/CONTRIBUTING.md)와 [개인 학습 기록](https://github.com/Ajsjee3/Ajsjee3/blob/main/projects/orderlens/docs/learning_log.md)을 구분해 관리합니다.
 
 ## 이전 프로젝트
 

@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 
 from orderlens.intents import EXAMPLES, classify, normalize
 from scripts.assistant_demo import demo_app
+from scripts.evaluate_assistant import evaluate
 from scripts.generate_demo import AS_OF
 
 
@@ -162,3 +163,51 @@ def test_individual_or_time_limited_questions_do_not_return_store_data(client, q
     result = ask(client, query)
     assert result["intent"] == "unsupported"
     assert result["orders"] == [] and result["total_orders"] is None
+
+
+def test_supported_phrases_still_reach_their_own_task():
+    for task, phrases in EXAMPLES.items():
+        for phrase in phrases:
+            assert classify(phrase) == task, phrase
+
+
+def test_assistant_scope_regression():
+    report = evaluate()
+    assert report["errors"]["false_accept"] == 0, report["failures"]
+    assert report["errors"]["wrong_intent"] == 0, report["failures"]
+    for group, result in report["by_group"].items():
+        assert result["total"] == 8
+        if group in EXAMPLES:
+            assert result["correct"] >= 7, report["failures"]
+
+
+def test_unsupported_scope_skips_store_query_and_returns_no_counts(client, monkeypatch):
+    def unexpected_read(*args):
+        pytest.fail("보류한 질문이 매장 전체 목록을 조회했습니다.")
+
+    monkeypatch.setattr("orderlens.assistant.worklist", unexpected_read)
+    for query in (
+        "최근 한 달 배송 지연",
+        "오늘 주문한 건 몇 건이야",
+        "김민수 고객 주문 요약",
+        "민수의 배송 지연",
+        "주문 요약 + 안내문",
+        "지연된 주문 목록과 안내문",
+        "주문 요약과 날씨 알려줘",
+        "지연 안내문 보내줘",
+    ):
+        result = ask(client, query, source="market_a")
+        assert result["intent"] == "unsupported" and not result["orders"]
+        assert "기간별·개인별" in result["message"] and query not in result["message"]
+        for field in ("total_orders", "overdue_open_orders", "overdue_paid", "overdue_shipped"):
+            assert result[field] is None
+
+
+def test_scope_keeps_polite_requests_and_distinguishes_past_due_from_last_week():
+    assert classify("안녕하세요, 주문 요약 부탁드립니다") == "overview"
+    assert classify("주문 현황을 확인해줘") == "overview"
+    assert classify("배송 지연된 주문이 있나요?") == "delays"
+    assert classify("배송 지연 몇 건인지 알려줘") == "delays"
+    assert classify("배송 예정일 지난 주문 보여줘") == "delays"
+    assert classify("지난 주 주문 보여줘") == "unsupported"
+    assert classify("고객 안내문을 작성해 주세요") == "drafts"

@@ -41,6 +41,15 @@
     "unique_orders": 120,
     "data_changed_between_pages": false
   },
+  "assistant": {
+    "questions": 48,
+    "matches_local": true,
+    "errors": {
+      "false_accept": 0,
+      "false_reject": 3,
+      "wrong_intent": 0
+    }
+  },
   "order_page_filter": {
     "status": 200,
     "source": "market_a",

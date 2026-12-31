@@ -16,6 +16,7 @@ EXAMPLES = {
         "오늘 할 일 요약",
         "주문 요약",
         "주문이 몇 건인가요",
+        "주문이 모두 몇 건인지 알려줘",
     ),
     "delays": (
         "배송 지연 주문 보여줘",
@@ -31,6 +32,10 @@ EXAMPLES = {
         "늦은 배송 내역",
         "오늘 확인할 주문",
         "배송이 늦은 건 찾아 줘",
+        "늦은 주문이 몇 건인가요",
+        "먼저 확인할 주문 알려줘",
+        "배송이 늦는 주문 보여줘",
+        "지연 주문 몇 건인지 알려줘",
     ),
     "drafts": (
         "지연 안내 초안 써줘",
@@ -44,15 +49,42 @@ EXAMPLES = {
         "지연 안내문",
         "배송 지연 문구 작성해줘",
         "지연 안내를 써줘",
+        "고객에게 사과문 작성해 주세요",
+        "배송 안내 문안 써줘",
     ),
 }
-# 지원하지 않는 조치와 범위를 분류 전에 걸러냅니다. 실제 도구는 조회만 가능합니다.
-OUT_OF_SCOPE = re.compile(
-    r"환불|취소|반품|보내|발송|전송|연락해|결제해|삭제|변경|수정|처리해|매출|수익|재고|"
-    r"쿠폰|할인|배송비|지연율|지연률|언제|도착일|어제|지난주(?!문)|이번주(?!문)|지난달|이번달|"
-    r"내일|원인|사유|이유|왜|몇시|마켓|자사몰|[a-z0-9]|우리집|내주문|제주문|개인주문|"
-    r"주문번호|연락처|전화번호|주소|고객명|수취인|님주문|오늘접수|오늘들어온"
+
+# 이름과 기간을 모두 열거할 수 없어, 한 업무로 해석할 수 있는 표현만 통과시킵니다.
+# 공백을 없앤 뒤에도 '예정일 지난 주문'과 '지난 주 주문'을 구분합니다.
+KNOWN_PART = re.compile(
+    r"^안녕하세요|우리매장|우리쇼핑몰|매장|쇼핑몰|가게|오늘|지금까지의?|지금|현재|누적|전체|모든|모두|총|"
+    r"예정(?:일|시각|시간)?(?:이|을)?지난|지연된|지연중인|늦어진|늦었어|늦은|늦는|밀린|"
+    r"(?:주문|배송|지연|목록|내역|상황|현황|상태|건수|몇건|건|안내문구|안내문자|안내문안|안내문|안내|초안|문자|"
+    r"메시지|문구|문안|사과문)(?:에대한|을|를|은|는|이|의|중|부터)?|"
+    r"고객에게|고객께|고객|분께|"
+    r"어떤|뭐부터|먼저|처리할|확인해야|확인할|확인|할일|운영|브리핑|요약|정리|"
+    r"보낼|뭐라고|답할까|하지|작성|만들어|써|알려|보여|찾아|부탁|좀|"
+    r"드립니다|드려요|있나요|있어|해주세요|해줘|주세요|줄래|줘|할까요|할까|까|해야|해|인가요|인지|야|지|요"
 )
+DRAFT = re.compile("초안|안내|문자|문구|문안|메시지|사과문|뭐라고")
+DELAY = re.compile("지연|늦|예정|먼저|부터|확인할|확인해야|밀린")
+
+
+def requested_task(text: str) -> str:
+    if KNOWN_PART.sub("", text):
+        return "unsupported"
+    # '배송 지연 안내문'은 한 업무지만 목록이나 집계까지 함께 요청하면 보류합니다.
+    if DRAFT.search(text):
+        if re.search("목록|내역|현황|상황|요약|브리핑|건수|몇건|찾아", text):
+            return "unsupported"
+        return "drafts"
+    if "고객" in text:
+        return "unsupported"
+    if DELAY.search(text):
+        if re.search("요약|브리핑|주문현황|주문상황", text):
+            return "unsupported"
+        return "delays"
+    return "overview"
 
 
 def features(text):
@@ -81,7 +113,8 @@ NEIGHBORS = [(label, vector(counts)) for label, counts in TRAIN]
 
 def classify(query: str) -> str:
     text = normalize(query)
-    if OUT_OF_SCOPE.search(text):
+    task = requested_task(text)
+    if task == "unsupported":
         return "unsupported"
     question = vector(features(text))
     scores = dict.fromkeys(EXAMPLES, 0.0)
@@ -91,10 +124,5 @@ def classify(query: str) -> str:
     best, runner_up, _ = sorted(scores, key=scores.get, reverse=True)
     if scores[best] < 0.28 or scores[best] - scores[runner_up] < 0.045:
         return "unsupported"
-    # 주문 조회만 요청한 질문을 지연 목록으로 바꾸지 않습니다.
-    if best == "delays" and not re.search("지연|늦|기한|예정|먼저|부터|확인|밀린", text):
-        return "unsupported"
-    # 지연이라는 단어만 비슷한 문장을 안내문 요청으로 해석하지 않습니다.
-    if best == "drafts" and not re.search("초안|안내|문자|문구|메시지|사과문|뭐라고", text):
-        return "unsupported"
-    return best
+    # 명시된 요청과 가장 가까운 예문의 업무가 다르면 다른 결과를 대신 보여주지 않습니다.
+    return best if best == task else "unsupported"

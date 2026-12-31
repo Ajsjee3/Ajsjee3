@@ -17,6 +17,7 @@ from orderlens.grounded_answer import contract_errors
 from orderlens.migrations import upgrade_database
 from orderlens.retail import COLUMNS, transform_file
 from orderlens.retail_db import run_retail_load
+from scripts.evaluate_assistant import evaluate
 from scripts.generate_demo import AS_OF, generate_rows
 
 
@@ -68,6 +69,30 @@ def check_order_pages(port, expected_orders, limit=17):
         "returned": len(seen),
         "unique_orders": len(set(seen)),
         "data_changed_between_pages": False,
+    }
+
+
+def check_assistant(port):
+    def predict(query):
+        status, reply, _ = request(port, "POST", "/v1/assistant", {"query": query, "as_of": AS_OF})
+        assert status == 200 and reply["action_executed"] is False
+        if reply["intent"] == "unsupported":
+            assert not reply["orders"]
+            for key in ("total_orders", "overdue_open_orders", "overdue_paid", "overdue_shipped"):
+                assert reply[key] is None
+        else:
+            assert reply["total_orders"] == 120 and reply["overdue_open_orders"] == 40
+            assert len(reply["orders"]) == 5
+            for item in reply["orders"]:
+                assert bool(item["draft"]) == (reply["intent"] == "drafts")
+        return reply["intent"]
+
+    report = evaluate(predict)
+    assert report == evaluate(), "HTTP와 로컬 분류 결과가 다릅니다."
+    return {
+        "questions": sum(g["total"] for g in report["by_group"].values()),
+        "matches_local": True,
+        "errors": report["errors"],
     }
 
 
@@ -217,6 +242,7 @@ def main():
                 "accepted_versions": ingestion["accepted"],
                 "orders": report["summary"]["total_orders"],
                 "order_pages": order_pages,
+                "assistant": check_assistant(port),
                 "order_page_filter": {
                     "status": filtered_status,
                     "source": "market_a",
