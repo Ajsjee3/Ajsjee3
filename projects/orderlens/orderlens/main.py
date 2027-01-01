@@ -26,6 +26,7 @@ from orderlens.health import readiness
 from orderlens.ingestion import ingest, run_summary
 from orderlens.migrations import require_current_schema
 from orderlens.models import IngestionRun
+from orderlens.order_csv import MAX_BYTES, CsvError, preview_csv
 from orderlens.retail_analytics import (
     RetailQueryError,
     RetailSummary,
@@ -72,6 +73,17 @@ def require_api_key(
 def require_ingestion(role: Annotated[str, Depends(require_api_key)]):
     if role != "writer":
         raise HTTPException(status_code=403, detail="주문 적재 권한이 필요합니다.")
+
+
+async def read_csv(request: Request) -> bytes:
+    if request.headers.get("content-type", "").split(";")[0].strip().lower() != "text/csv":
+        raise HTTPException(415, "text/csv 형식으로 보내세요.")
+    content = bytearray()
+    async for chunk in request.stream():
+        if len(content) + len(chunk) > MAX_BYTES:
+            raise HTTPException(413, "파일 크기는 256 KiB 이하여야 합니다.")
+        content.extend(chunk)
+    return bytes(content)
 
 
 def utc(value):
@@ -166,6 +178,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return retail_summary(session, country, start_at_local, end_at_local_exclusive)
         except RetailQueryError as error:
             raise HTTPException(422, str(error)) from error
+
+    @router.post(
+        "/ingestions/preview", tags=["ingestion"], dependencies=[Depends(require_ingestion)],
+        openapi_extra={"requestBody": {"required": True, "content": {
+            "text/csv": {"schema": {"type": "string", "format": "binary"}}
+        }}},
+    )
+    def preview_orders(session: Db, response: Response, content: Annotated[bytes, Depends(read_csv)]):
+        """주문 버전과 오류를 미리 확인합니다. 주문과 처리 이력을 저장하지 않습니다."""
+        response.headers["Cache-Control"] = "no-store"
+        try:
+            return preview_csv(session, content)
+        except CsvError as exc:
+            raise HTTPException(422, str(exc)) from exc
 
     @router.post(
         "/ingestions", tags=["ingestion"], dependencies=[Depends(require_ingestion)],
