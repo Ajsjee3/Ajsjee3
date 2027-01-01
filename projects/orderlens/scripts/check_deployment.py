@@ -13,18 +13,35 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def request(port, method, path, expected, key=None, payload=None):
-    headers = {"Content-Type": "application/json"}
+    csv_file = isinstance(payload, bytes)
+    headers = {"Content-Type": "text/csv" if csv_file else "application/json"}
+    body = payload if csv_file or payload is None else json.dumps(payload)
     if key is not None:
         headers["X-API-Key"] = key
     client = http.client.HTTPConnection("127.0.0.1", port, timeout=15)
     try:
-        client.request(method, path, json.dumps(payload) if payload else None, headers)
+        client.request(method, path, body, headers)
         response = client.getresponse()
         if response.status != expected:
             raise AssertionError(f"{method} {path} expected {expected}, got {response.status}")
         return json.loads(response.read())
     finally:
         client.close()
+
+
+def check_csv(port, reader, writer):
+    path = "/v1/ingestions/preview"
+    sample = (ROOT / "data/orders_sample.csv").read_bytes()
+    before = request(port, "GET", "/v1/quality", 200, reader)
+    request(port, "POST", path, 401, "wrong", sample)
+    request(port, "POST", path, 403, reader, sample)
+    preview = request(port, "POST", path, 200, writer, sample)
+    assert preview["counts"] == dict(new=2, duplicate=1, conflict=0, invalid=0)
+    assert request(port, "GET", "/v1/quality", 200, reader) == before
+    rows = [r["order"] for r in preview["items"] if r["verdict"] == "new"]
+    assert request(port, "POST", "/v1/ingestions", 200, writer, {"rows": rows})["accepted"] == 2
+    assert request(port, "POST", path, 200, writer, sample)["counts"]["duplicate"] == 3
+    print("CSV OK: 401, 403, no run on preview, 2 inserted, 3 duplicates after approval")
 
 
 def main():
@@ -94,6 +111,7 @@ def main():
         assert replay["accepted"] == 0
         assert request(port, "GET", metrics, 200, reader) == before
         print("redeploy OK: ready, same metrics, read-only still enforced, replay inserted 0")
+        check_csv(port, reader, writer)
     finally:
         # 외부 프로젝트명이나 기존 볼륨 이름은 인자로 받지 않습니다.
         compose("down", "--volumes", "--rmi", "local")

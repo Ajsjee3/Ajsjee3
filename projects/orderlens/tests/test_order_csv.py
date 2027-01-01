@@ -112,3 +112,11 @@ def test_limits_and_authentication(client):
     assert preview(client).status_code == 401
     del client.headers["X-API-Key"]
     assert preview(client).status_code == 401
+
+
+def test_import_page_keeps_key_out_of_html_and_requests_local(client):
+    page = client.get("/order-import")
+    assert page.status_code == 200 and "test-orderlens-api-key" not in page.text
+    assert "connect-src 'self'" in page.headers["Content-Security-Policy"]
+    assert page.headers["Cache-Control"] == "no-store"
+    assert 'href="/order-import"' in client.get("/assistant").text

@@ -1,4 +1,27 @@
 # OrderLens 누적 검토
+
+## 2027-01-01 · 0.18.0 · 주문 CSV 검토
+
+시작 main `e7cdbdf9dec4fb0eee71893dc90c1cdefe11091c`, preparing, 열린 이슈·PR 없음. 기존 JSON 적재는 제출 뒤에야 오류를 확인할 수 있었습니다. 이번 기준은 미리보기 중 쓰기 0건, 오류·충돌 시 화면 승인 차단, 승인 후 기존 API의 재검사와 비서 조회입니다. [계획](../../../docs/development_plan.md) · [진행](progress.md) · [검증](validation.md)
+
+| 영역 | 판정과 근거 |
+|---|---|
+| 문제·사용자 흐름 | 합성 시연 완료. 파일 선택 → 열·판정 확인 → 신규 버전 승인 → 운영 비서에서 초안 검토 |
+| 출처·품질 | 부분 완료. [합성 CSV](../data/orders_sample.csv) 3행과 오류 복사본, 기존 주문 309행 재현. UCI 전체 541,907행은 기존 산출물만 확인. 실제 판매처 양식 미검증 |
+| API·DB | 이번 범위 완료. 미리보기 SELECT 1회, 승인 전 처리 이력 0, 승인 후 1. 먼저 저장된 충돌 값 보존. 동시 쓰기·저장 결과의 원본 행 연결은 보완 필요 |
+| 테스트·재현 | 로컬 완료. Python 3.12.16 · SQLite 3.55.0, Ruff·209개 통과, 경고 2개. 네 리비전 왕복, 실패 복구, SQLite 복원, 주문 재전송·120건 8페이지와 HTTP 재현 |
+| 인증·권한·배포·복구 | 시작 main 리허설 완료. [PostgreSQL 16.16](https://github.com/Ajsjee3/Ajsjee3/actions/runs/52945414434/job/163921667139) 별도 DB 7개 테이블·모델·리비전·6개 응답 비교, 원본 보존·정리. [격리 재배포](https://github.com/Ajsjee3/Ajsjee3/actions/runs/52945414434/job/163921667107) 준비·401·403·200·적재·조회·재시작·정리. 변경 후 원격 결과는 PR에서 확인. 실운영 미검증 |
+| 성능·검색 | 부분 완료. BM25 32문항 Top-1 0.625·오인용 7건, 비서 48문항 잘못된 수용 0·과도한 보류 3 유지. 독립 평가·부하 미측정 |
+| 문서·시연 | 합성 범위 완료. [실행법](quickstart.md#주문-csv-가져오기)과 실제 HTTP·Chromium의 승인·재시도·초안 대조. 고정 8017 데모는 조회 전용 |
+| 기여·설명 | 본인 이해도 미평가. [기여 범위](../CONTRIBUTING.md) 구분, 판매자 의견 미수집 |
+
+### 2027-01-01 비교
+
+두 main의 README·실행 설정·소스·테스트 유무와 최근 변경 3건을 다시 읽었습니다. [이전 파일별 링크](#현재-파일을-다시-읽은-비교)와 SHA는 동일합니다. 두 경력은 오래된 본인 진술이며 당시 제출본 여부는 확인되지 않았습니다. 외부 코드는 실행하지 않았습니다.
+
+- [sixat](https://github.com/6mini/sixat/tree/42510b6daa3548d6a43de4cd953d8e4882354086) · [2022년 데이터 엔지니어 경력](https://yoonminlee.com/2022-retrospect). [전처리](https://github.com/6mini/sixat/blob/42510b6daa3548d6a43de4cd953d8e4882354086/airflow/preprocess.py)는 CSV 열에 별칭을 붙이고 금액·기간 조건으로 선별합니다. 자체 회귀 테스트와 제외된 행의 이유는 확인하지 못했습니다. 주문에서는 형식 추론으로 앞자리 0이 사라지지 않게 열별로 변환하고 오류 위치를 보여 줍니다.
+- [yesterday-s-Trip](https://github.com/JaegeonYu/yesterday-s-Trip/tree/6240d83c5943953750eda8f0e7fba96e62c20d90) · [2024년 9월 엠로 경력](https://jaegeonyu.github.io/developer-portfolio/). 검색 컨트롤러의 조건 조합 분기와 README의 화면 흐름을 참고했습니다. 확인한 테스트는 컨텍스트 기동에 한정됩니다. OrderLens에서는 파일·DB 중복, 승인 전 쓰기 여부, 승인 후 비서까지 확인합니다.
+
 ## 2026-12-31 · 0.17.1 · 질문 조건 보존
 
 시작 main `235d5cae7c639bf8481527991371b4777a5542f3` · preparing · 열린 이슈·PR 없음. 기간이나 개인을 지정한 요청에 매장 결과가 나와 CSV 입력 확장보다 먼저 고쳤습니다. 완료 기준은 고정한 범위 밖 24문항에서 조회 0건, 지원 질문의 정답 수 유지 이상, 기존 검증 통과입니다. [계획](../../../docs/development_plan.md) · [진행](progress.md) · [질문과 결과](validation.md)

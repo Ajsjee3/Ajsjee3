@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OrderLens · 주문 CSV 가져오기</title>
+<style>
+:root{font:16px/1.55 system-ui,sans-serif;color:#162d3b;background:#f5f7fa;--green:#00685d;--line:#dce4eb}
+*{box-sizing:border-box}body,h1,h2,p{margin:0}body{word-break:keep-all}
+header,section{background:white;border-bottom:1px solid var(--line)}
+main,nav{max-width:1000px;margin:auto;padding:0 20px}nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+nav{height:68px;justify-content:space-between}nav strong{font-size:21px}a{color:var(--green)}
+main{padding-block:32px 70px}h1{font-size:clamp(24px,4vw,32px);letter-spacing:-1px}h2{font-size:18px}
+p,summary,small{font-size:14px;color:#526673}section{padding:20px;border:1px solid var(--line);border-radius:14px;margin:20px 0}
+label{flex:1 1 240px;font-size:14px;min-width:0}input,button{font:inherit;color:inherit;border-radius:8px;padding:10px 12px}
+input{display:block;border:1px solid #bdccd4;width:100%;margin-top:5px;height:46px}button{cursor:pointer;color:white;background:var(--green);border:0;font-weight:650}
+button:disabled{opacity:.55;cursor:default}button:hover:enabled{background:#005349}button:focus-visible,input:focus-visible{outline:3px solid #69ada0}
+#controls{align-items:end}details{margin-top:12px}summary{cursor:pointer;color:var(--green)}
+#note{font-weight:600;color:#833906;overflow-wrap:anywhere}#counts{margin:10px 0;color:var(--green);font-size:16px;font-weight:600}
+.scroll{overflow:auto;max-height:420px;margin:14px 0}table{border-collapse:collapse;width:100%;text-align:left;font-size:14px}
+th,td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+td small{display:block;max-width:220px;overflow-wrap:anywhere}
+td details{margin:0}td p{font-size:13px;white-space:pre-line}td:nth-child(3){overflow-wrap:anywhere}th{position:sticky;top:0;background:#edf5f4}
+tr[data-status=new] td:nth-child(2){color:var(--green);font-weight:700}tr[data-status=invalid],tr[data-status=conflict]{color:#953808;background:#fff5ee}
+#save{margin-top:14px}@media(max-width:760px){
+  thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  table,tbody{display:block}tr{display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;padding:12px 8px;border-top:1px solid var(--line)}
+  td{padding:0;border:0;min-width:0}td:nth-child(3),td:last-child{grid-column:1/-1}
+  td:nth-child(2){grid-column:2/-1}td:first-child:after{content:'행'}td:nth-child(4):before{content:'버전 '}
+  td small{max-width:none}
+}
+@media(max-width:600px){main,nav{padding-inline:14px}section{padding:14px}button{width:100%}}
+</style>
+<header><nav><strong>OrderLens</strong><a href="/assistant">운영 비서로 돌아가기</a></nav></header>
+<main>
+  <h1>주문 CSV 가져오기</h1>
+  <p>내 컴퓨터에서 합성 주문만 사용하세요. 고객 이름, 전화번호, 주소가 담긴 파일은 선택하지 마세요.</p>
+  <section aria-label="파일 선택">
+    <div class="row" id="controls">
+      <label>주문 파일<input type="file" id="file" accept=".csv,text/csv"></label>
+      <label>적재용 API 키<input type="password" id="key" autocomplete="off" placeholder="조회 전용 키로는 가져올 수 없습니다"></label>
+      <button id="preview">미리보기</button>
+    </div>
+    <details><summary>CSV 작성 방법</summary>
+      <p>예제 파일은 data/orders_sample.csv입니다. UTF-8, 최대 500행, 256 KiB까지 지원합니다.</p>
+      <p>판매경로, 주문번호, 버전, 주문시각, 갱신시각, 배송예정시각, 배송완료시각, 상태, 금액원 열을 넣으세요. 시각은 2026-09-01T09:00:00+09:00처럼 적고 배송 전이면 배송완료시각은 비워 두세요.</p>
+    </details>
+  </section>
+  <p role="status" id="note">미리보기에서는 주문이나 처리 이력을 저장하지 않습니다.</p>
+  <section id="review" hidden>
+    <h2>저장 전 확인</h2>
+    <p id="counts"></p>
+    <details><summary>인식한 열 확인</summary><p id="mapping"></p></details>
+    <div class="scroll" tabindex="0" aria-label="행별 판정과 주문 내용">
+      <table><thead><tr><th>데이터 행</th><th>판정</th><th>판매 경로 · 주문번호</th><th>버전</th><th>상태</th><th>금액</th><th>시각 (UTC)</th></tr></thead>
+      <tbody id="rows"></tbody></table>
+    </div>
+    <p>헤더 다음 주문부터 1행으로 셉니다. 시각은 UTC입니다. 같은 판매 경로·주문번호·버전에서 내용이 다르면 충돌입니다. 저장 시점에 중복과 충돌을 다시 검사합니다.</p>
+    <button id="save" disabled>저장 승인</button>
+  </section>
+</main>
+<script>
+const el = id => document.getElementById(id);
+const file = el('file'), key = el('key'), note = el('note'), save = el('save');
+const labels = {new:'신규',duplicate:'중복',invalid:'오류',conflict:'충돌'};
+const sources = {market_a:'마켓 A',market_b:'마켓 B',own_store:'자사몰'};
+const states = {paid:'결제 완료',shipped:'배송 중',delivered:'배송 완료',cancelled:'취소',refunded:'환불'};
+let pending = [];
+function clearReview(){
+  pending = [];
+  el('review').hidden = true;
+  save.disabled = true;
+  el('rows').replaceChildren();
+  note.textContent = '저장할 내용을 미리 확인하세요.';
+}
+file.onchange = key.oninput = clearReview;
+function showReview(data){
+  const c = data.counts;
+  el('counts').textContent = '신규 '+c.new+' · 중복 '+c.duplicate+' · 충돌 '+c.conflict+' · 오류 '+c.invalid;
+  el('mapping').textContent = Object.entries(data.mapping).map(([k,v]) => k+' → '+v).join(' · ');
+  for(const {number,verdict,reason,order:o} of data.items){
+    const tr = el('rows').insertRow();
+    tr.dataset.status = verdict;
+    tr.insertCell().textContent = number;
+    const verdictCell = tr.insertCell();
+    verdictCell.textContent = labels[verdict];
+    if(reason) verdictCell.appendChild(document.createElement('small')).textContent = reason;
+    if(!o) continue;
+    for(const value of [sources[o.source]+' · '+o.order_id,o.revision,states[o.status],o.amount_krw.toLocaleString('ko-KR')+'원']){
+      tr.insertCell().textContent = value;
+    }
+    const times = tr.insertCell().appendChild(document.createElement('details'));
+    times.appendChild(document.createElement('summary')).textContent = '시각 확인';
+    times.appendChild(document.createElement('p')).textContent = [
+      '주문 '+o.placed_at,'갱신 '+o.updated_at,'예정 '+o.promised_by,'완료 '+(o.delivered_at || '—')
+    ].join('\n');
+  }
+  el('review').hidden = false;
+  if(c.invalid || c.conflict) note.textContent = '오류·충돌을 모두 수정한 뒤 파일을 다시 선택하세요.';
+  else if(!c.new) note.textContent = '모두 중복입니다. 저장할 새 버전이 없습니다.';
+  else {
+    pending = data.items.filter(r => r.verdict === 'new').map(r => r.order);
+    note.textContent = '중복을 제외한 새 버전만 저장합니다. 아래 내용을 확인하세요.';
+  }
+  save.textContent = pending.length ? '신규 '+pending.length+'건 저장 승인' : '저장할 수 없음';
+  save.disabled = !pending.length;
+}
+async function submit(saving){
+  if(saving && !pending.length) return;
+  const body = saving ? JSON.stringify({rows:pending}) : file.files[0];
+  clearReview();
+  if(!['127.0.0.1','localhost','[::1]'].includes(location.hostname)){
+    note.textContent = '로컬 서버에서만 가져올 수 있습니다.'; return;
+  }
+  if(!body || !key.value){note.textContent = '파일을 선택하고 적재 키를 입력하세요.'; return;}
+  if(!saving && body.size > 262144){note.textContent = '256 KiB 이하의 파일을 선택하세요.'; return;}
+  file.disabled = key.disabled = el('preview').disabled = true;
+  note.textContent = saving ? '저장하고 있습니다…' : '파일을 확인하고 있습니다…';
+  try {
+    const response = await fetch(saving ? '/v1/ingestions' : '/v1/ingestions/preview',{
+      method:'POST',redirect:'error',headers:{'Content-Type':saving?'application/json':'text/csv','X-API-Key':key.value},body});
+    const data = await response.json();
+    if(!response.ok){
+      note.textContent = typeof data.detail === 'string' ? data.detail : '키와 파일 형식을 확인하세요.';
+    } else if(saving){
+      note.textContent = '저장 '+data.accepted+'건 · 중복 '+data.duplicates+'건 · 거부 '+data.rejected+'건'+
+        (data.rejected ? ' — 파일을 다시 확인하세요.' : ' — 운영 비서에서 확인하세요.');
+      key.value = '';
+    } else showReview(data);
+  } catch {
+    note.textContent = '결과를 확인하지 못했습니다. 저장 전 다시 미리보기로 확인하세요.';
+  } finally {
+    file.disabled = key.disabled = el('preview').disabled = false;
+  }
+}
+el('preview').onclick = () => submit(false);
+save.onclick = () => submit(true);
+window.addEventListener('pagehide', () => {clearReview(); key.value = ''; file.value = '';});
+</script>
+</html>

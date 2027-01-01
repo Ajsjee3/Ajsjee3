@@ -266,6 +266,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def answer_knowledge(payload: GroundedAnswerRequest, request: Request):
         return request.app.state.answerer.answer(payload.query).as_dict()
 
+    @app.get("/order-import", response_class=HTMLResponse, include_in_schema=False)
+    def import_page(request: Request):
+        if getattr(request.app.state, "synthetic_demo", False):
+            raise HTTPException(404)
+        return local_page(files("orderlens.data").joinpath("order_import.html").read_text("utf-8"))
+
     @app.get("/assistant", response_class=HTMLResponse, include_in_schema=False)
     def assistant_page(request: Request):
         shell = files("orderlens.data").joinpath("assistant.html").read_text("utf-8")
@@ -273,6 +279,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             shell = shell.replace(
                 'data-demo="false"', 'data-demo="true" data-reader="orderlens-synthetic-reader"'
             )
+        return local_page(shell)
+
+    def local_page(shell):
         return HTMLResponse(shell, headers={
             "Cache-Control": "no-store",
             "Referrer-Policy": "no-referrer",

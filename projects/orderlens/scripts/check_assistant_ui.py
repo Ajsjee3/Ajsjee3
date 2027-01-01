@@ -13,10 +13,51 @@ from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import Select, WebDriverWait
 
+from orderlens.config import Settings
+from orderlens.main import create_app
+from orderlens.migrations import upgrade_database
 from scripts.assistant_demo import demo_app
 
 
-def verify(url):
+def verify_import(driver, wait, element, file):
+    element('a[href="/order-import"]').click()
+    wait.until(lambda _: element("#file")).send_keys(str(file))
+    element("#key").send_keys("local-test-reader-key")
+    element("#preview").click()
+    wait.until(lambda _: "적재 권한" in element("#note").text)
+    assert not element("#save").is_enabled()
+    element("#key").clear()
+    element("#key").send_keys("local-test-import-key")
+    with TemporaryDirectory() as tmp:
+        invalid = Path(tmp) / "invalid.csv"
+        invalid.write_bytes(file.read_bytes().replace(b"12000", b"10000", 1).replace(b"15000", b"-1"))
+        element("#file").clear()
+        element("#file").send_keys(str(invalid))
+        element("#preview").click()
+        wait.until(lambda _: "충돌 1 · 오류 1" in element("#counts").text)
+        assert not element("#save").is_enabled()
+    element("#file").clear()
+    element("#file").send_keys(str(file))
+    element("#preview").click()
+    wait.until(lambda _: "신규 2 · 중복 1" in element("#counts").text)
+    assert len(driver.find_elements(By.CSS_SELECTOR, "tbody tr")) == 3
+    driver.set_window_size(390, 844)
+    assert driver.execute_script("return document.documentElement.scrollWidth <= window.innerWidth")
+    element("#save").click()
+    wait.until(lambda _: "저장 2건" in element("#note").text)
+    assert not element("#key").get_attribute("value")
+    element("#key").send_keys("local-test-import-key")
+    element("#preview").click()
+    wait.until(lambda _: "모두 중복" in element("#note").text)
+    assert not element("#save").is_enabled()
+    element('a[href="/assistant"]').click()
+    wait.until(lambda _: element("#key")).send_keys("local-test-reader-key")
+    element('[data-intent="drafts"]').click()
+    wait.until(lambda _: len(driver.find_elements(By.CSS_SELECTOR, "textarea")) == 2)
+    print("CSV browser OK: roles, errors blocked, mobile, approval, replay blocked, drafts")
+
+
+def verify(url, *, importing=False):
     options = webdriver.ChromeOptions()
     options.add_argument("--headless=new")
     options.add_argument("--window-size=1280,900")
@@ -31,6 +72,8 @@ def verify(url):
             return [s.text for s in driver.find_elements(By.CSS_SELECTOR, ".stat strong")]
 
         driver.get(url)
+        if importing:
+            return verify_import(driver, wait, element, Path("data/orders_sample.csv").resolve())
         wait.until(lambda _: visible_counts() == ["120건", "40건", "20건", "20건"])
         assert len(driver.find_elements(By.CSS_SELECTOR, "article")) == 5
         element("#more").click()
@@ -64,10 +107,18 @@ def verify(url):
         print("Chrome OK: overview, more, channel, draft edit, mobile width, period cleared, sending declined")
 
 
-def main():
+def serve(*, importing=False):
     with TemporaryDirectory(prefix="orderlens-browser-") as tmp, socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
-        server = uvicorn.Server(uvicorn.Config(demo_app(Path(tmp)), log_level="error"))
+        if importing:
+            settings = Settings(database_url=f"sqlite:///{tmp}/import.db",
+                                api_key="local-test-import-key",
+                                read_only_api_key="local-test-reader-key")
+            upgrade_database(settings.database_url)
+            app = create_app(settings)
+        else:
+            app = demo_app(Path(tmp))
+        server = uvicorn.Server(uvicorn.Config(app, log_level="error"))
         thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
         thread.start()
         try:
@@ -76,11 +127,12 @@ def main():
                 if not thread.is_alive() or time.monotonic() > deadline:
                     raise RuntimeError("데모를 시작할 수 없습니다.")
                 time.sleep(0.05)
-            verify(f"http://127.0.0.1:{sock.getsockname()[1]}/assistant")
+            verify(f"http://127.0.0.1:{sock.getsockname()[1]}/assistant", importing=importing)
         finally:
             server.should_exit = True
             thread.join(timeout=10)
 
 
 if __name__ == "__main__":
-    main()
+    serve()
+    serve(importing=True)
