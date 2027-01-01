@@ -111,6 +111,7 @@ def test_invalid_request(client, extra):
 def test_synthetic_demo_is_read_only_and_matches_existing_queries(tmp_path):
     with TestClient(demo_app(tmp_path), headers={"X-API-Key": "orderlens-synthetic-reader"}) as api:
         assert 'data-demo="true"' in api.get("/assistant").text
+        assert api.get("/order-import").status_code == 404
         assert api.post("/v1/ingestions", json={"rows": [order()]}).status_code == 403
         summary = ask(api, "주문 현황 요약해줘")
         assert summary["total_orders"] == 120 and summary["overdue_open_orders"] == 40

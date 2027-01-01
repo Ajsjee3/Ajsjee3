@@ -1,5 +1,13 @@
 # 개발 기록
 
+## 2027-01-01 · 0.18.0 · 주문 CSV 저장 전 확인
+
+시작 main `e7cdbdf9dec4fb0eee71893dc90c1cdefe11091c`. [세 운영 조건 통과](https://github.com/Ajsjee3/Ajsjee3/actions/runs/52945414434) 확인 후 [미리보기 API](https://github.com/Ajsjee3/Ajsjee3/commit/3185644e1e72e2e4c73c369a5cebc08cce2da3e8)와 [승인 화면](quickstart.md#주문-csv-가져오기)을 연결했습니다. 미리보기는 조회만 하고 승인 시 기존 적재 경로를 사용합니다.
+
+Linux · Python 3.12.16 · SQLite 3.55.0 · requirements.lock에서 `python -m scripts.check`로 변경 전 189개, 변경 후 209개 통과, 기존 경고 2개입니다. 별도 임시 DB와 Uvicorn·Chromium에서 조회 키 거부, 오류·충돌 시 저장 차단, 신규 2건 승인, 재입력 중복 3건과 미발송 초안 2건을 확인했습니다. [누적 점검](portfolio_review.md) · [검증](validation.md) · [계획](../../../docs/development_plan.md)
+
+연습은 예제의 첫 행 금액만 바꿔 두 번째 행 판정이 왜 달라지는지 설명한 뒤 저장하지 않고 화면을 닫는 것입니다. 다음은 미리보기 이후 발생한 충돌의 원본 행 표시입니다.
+
 ## 2026-12-31 · 0.17.1 · 조건을 무시한 매장 조회 방지
 
 시작 main `235d5cae7c639bf8481527991371b4777a5542f3`. [기존 세 운영 조건](https://github.com/Ajsjee3/Ajsjee3/actions/runs/52828505021)은 모두 통과했습니다. ‘최근 한 달 배송 지연’에 누적 결과가 나왔습니다. [질문 48개와 기존 결과](https://github.com/Ajsjee3/Ajsjee3/commit/be26cbf91911878912ad6d4f33f1b88b2908d71c)를 먼저 남긴 뒤 조건이 불명확하면 조회 전에 멈추도록 수정했습니다.

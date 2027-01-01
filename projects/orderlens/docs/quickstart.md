@@ -63,6 +63,33 @@ python -m pip install selenium==4.29.0
 python -m scripts.check_assistant_ui
 ```
 
+### 주문 CSV 가져오기
+
+[합성 주문 예제](../data/orders_sample.csv)만 사용하세요. 8017 데모는 조회 전용입니다. 일반 서버를 [2절](#2-api-서버-실행)처럼 127.0.0.1:8000에서 실행하세요. 아래 결과는 빈 DB 기준입니다.
+
+1. [가져오기 화면](http://127.0.0.1:8000/order-import)에서 `data/orders_sample.csv`를 선택하고 적재 키를 입력하세요. 기본 로컬 설정에서는 `orderlens-local-demo-key`를 사용합니다. 두 키를 설정했다면 `ORDERLENS_API_KEY`가 필요합니다.
+2. **미리보기**를 누르면 마켓 A의 0007은 신규·중복으로 나뉘고 마켓 B의 0007은 별도 신규입니다. ‘인식한 열 확인’과 ‘시각 확인’에서 열 이름과 UTC 시각을 비교하세요. 여기까지는 처리 이력도 없습니다.
+3. **신규 2건 저장 승인**을 누르세요. 저장 후 같은 파일을 다시 미리 보면 세 행 모두 중복이라 승인 버튼이 비활성화됩니다.
+4. [운영 비서](http://127.0.0.1:8000/assistant)로 돌아가 조회 키를 입력하고 **안내문 초안**을 선택하세요. 예제의 두 예정 시각이 지난 시점에는 출고 확인과 운송장 확인이 각 한 건입니다. 발송 기능은 없습니다.
+
+UTF-8(BOM 가능) CSV, 헤더 제외 1~500행, 최대 256 KiB입니다. 아래 9개 열의 순서는 자유롭고 한글·영문 이름을 섞어도 됩니다. 추가 열과 중복 열은 거부합니다. 파일은 로컬 서버로 전송되므로 개인 주문 정보는 넣지 마세요.
+
+| 한글 열 | API 필드 | 값 |
+|---|---|---|
+| 판매경로 · 주문번호 · 버전 | `source` · `order_id` · `revision` | market_a / market_b / own_store, 영숫자·밑줄·하이픈 1~80자, 1 이상 정수 |
+| 주문시각 · 갱신시각 · 배송예정시각 · 배송완료시각 | `placed_at` · `updated_at` · `promised_by` · `delivered_at` | 예시 `2026-09-01T09:00:00+09:00`. 완료 전 배송완료시각은 빈칸 |
+| 상태 · 금액원 | `status` · `amount_krw` | paid / shipped / delivered / cancelled / refunded, 쉼표 없는 0 이상 원 단위 정수 |
+
+헤더 다음 주문부터 1번입니다. 첫 번째 데이터 행의 12000만 13000으로 바꾼 복사본을 빈 DB에서 미리 보면 두 번째 행은 충돌입니다. 잘못된 금액이나 시각은 오류로 표시됩니다. 원본을 수정하고 파일을 다시 선택하세요.
+
+`POST /v1/ingestions/preview`는 적재 키와 `Content-Type: text/csv`로 파일 본문을 받습니다. 예제 명령은 기본 로컬 키를 쓰며 저장하지 않습니다.
+
+```bash
+curl http://127.0.0.1:8000/v1/ingestions/preview -H 'X-API-Key: orderlens-local-demo-key' -H 'Content-Type: text/csv' --data-binary @data/orders_sample.csv
+```
+
+승인 버튼은 미리 본 신규 버전만 기존 `POST /v1/ingestions`로 보냅니다. 기존 JSON API는 직접 호출할 수 있습니다. 미리보기는 DB를 잠그지 않아 다른 적재가 먼저 끝나면 실제 결과가 달라질 수 있습니다. 중복·충돌은 다시 판정하고 정상 행은 저장합니다. 이때는 결과 건수를 확인하고 파일을 다시 미리 보세요.
+
 ### 공개 거래 파일을 DB에 적재
 
 [공개 데이터 안내](public_retail.md)에 따라 CSV를 정제한 뒤 최신 스키마를 적용하고 적재합니다. 아래 SQLite 파일은 학습용 예시이며 기존 DB와 다른 경로를 사용합니다.
@@ -148,6 +175,7 @@ python -m uvicorn orderlens.main:app --host 127.0.0.1 --port 8000
 
 | API | 역할 |
 |---|---|
+| POST /v1/ingestions/preview | 적재 키로 CSV의 신규·중복·충돌·오류를 확인. DB 쓰기 없음 |
 | GET /health | DB 연결 상태 확인 |
 | POST /v1/ingestions | 최대 500행을 검증하고 정상 행만 적재 |
 | GET /v1/runs/{run_id} | 한 번의 적재 결과와 오류 행 위치 조회 |

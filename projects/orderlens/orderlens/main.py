@@ -26,6 +26,7 @@ from orderlens.health import readiness
 from orderlens.ingestion import ingest, run_summary
 from orderlens.migrations import require_current_schema
 from orderlens.models import IngestionRun
+from orderlens.order_csv import MAX_BYTES, CsvError, preview_csv
 from orderlens.retail_analytics import (
     RetailQueryError,
     RetailSummary,
@@ -72,6 +73,17 @@ def require_api_key(
 def require_ingestion(role: Annotated[str, Depends(require_api_key)]):
     if role != "writer":
         raise HTTPException(status_code=403, detail="주문 적재 권한이 필요합니다.")
+
+
+async def read_csv(request: Request) -> bytes:
+    if request.headers.get("content-type", "").split(";")[0].strip().lower() != "text/csv":
+        raise HTTPException(415, "text/csv 형식으로 보내세요.")
+    content = bytearray()
+    async for chunk in request.stream():
+        if len(content) + len(chunk) > MAX_BYTES:
+            raise HTTPException(413, "파일 크기는 256 KiB 이하여야 합니다.")
+        content.extend(chunk)
+    return bytes(content)
 
 
 def utc(value):
@@ -168,6 +180,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(422, str(error)) from error
 
     @router.post(
+        "/ingestions/preview", tags=["ingestion"], dependencies=[Depends(require_ingestion)],
+        openapi_extra={"requestBody": {"required": True, "content": {
+            "text/csv": {"schema": {"type": "string", "format": "binary"}}
+        }}},
+    )
+    def preview_orders(session: Db, response: Response, content: Annotated[bytes, Depends(read_csv)]):
+        """주문 버전과 오류를 미리 확인합니다. 주문과 처리 이력을 저장하지 않습니다."""
+        response.headers["Cache-Control"] = "no-store"
+        try:
+            return preview_csv(session, content)
+        except CsvError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @router.post(
         "/ingestions", tags=["ingestion"], dependencies=[Depends(require_ingestion)],
         responses={401: {"description": "인증 실패"}, 403: {"description": "적재 권한 없음"}},
     )
@@ -240,6 +266,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def answer_knowledge(payload: GroundedAnswerRequest, request: Request):
         return request.app.state.answerer.answer(payload.query).as_dict()
 
+    @app.get("/order-import", response_class=HTMLResponse, include_in_schema=False)
+    def import_page(request: Request):
+        if getattr(request.app.state, "synthetic_demo", False):
+            raise HTTPException(404)
+        return local_page(files("orderlens.data").joinpath("order_import.html").read_text("utf-8"))
+
     @app.get("/assistant", response_class=HTMLResponse, include_in_schema=False)
     def assistant_page(request: Request):
         shell = files("orderlens.data").joinpath("assistant.html").read_text("utf-8")
@@ -247,6 +279,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             shell = shell.replace(
                 'data-demo="false"', 'data-demo="true" data-reader="orderlens-synthetic-reader"'
             )
+        return local_page(shell)
+
+    def local_page(shell):
         return HTMLResponse(shell, headers={
             "Cache-Control": "no-store",
             "Referrer-Policy": "no-referrer",
