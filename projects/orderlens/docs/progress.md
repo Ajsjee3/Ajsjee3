@@ -1,5 +1,13 @@
 # 개발 기록
 
+## 2027-01-02 · 0.18.1 · 승인 결과를 CSV 행 번호로 확인
+
+시작 main `289713072bcf4e9dcbbbc213ac77fcef7cef41c7`. [복원·권한·격리 배포 세 조건](https://github.com/Ajsjee3/Ajsjee3/actions/runs/53123748798)이 통과한 운영 비서에서 주문 가져오기를 보완했습니다. [행별 결과 API](https://github.com/Ajsjee3/Ajsjee3/commit/24416ef116213266ca53579d70ca53772ca3405d)를 추가한 뒤 [저장 화면](../orderlens/data/order_import.html)에서 미리보기의 원본 번호와 연결했습니다.
+
+`python -m scripts.check` 변경 전 209개, 변경 후 212개 통과. [두 창으로 재현](quickstart.md#미리보기-후-다른-요청이-먼저-저장하면)한 결과 1행 저장, 3행 충돌, 4행 중복입니다. 3행 금액을 먼저 저장된 9,200원으로 맞춰 다시 미리 보면 4행 모두 중복입니다. [누적 점검과 비교](portfolio_review.md) · [계획](../../../docs/development_plan.md)
+
+연습은 `python -m pytest -q tests/test_order_csv.py -k approval_after`를 실행한 뒤 API의 오류 번호 2가 화면에서 3행으로 바뀌는 이유를 설명하는 것입니다. 다음은 승인 요청 도중 연결이 끊겼을 때 재전송 없이 저장 여부를 확인하는 절차입니다.
+
 ## 2027-01-01 · 0.18.0 · 주문 CSV 저장 전 확인
 
 시작 main `e7cdbdf9dec4fb0eee71893dc90c1cdefe11091c`. [세 운영 조건 통과](https://github.com/Ajsjee3/Ajsjee3/actions/runs/52945414434) 확인 후 [미리보기 API](https://github.com/Ajsjee3/Ajsjee3/commit/3185644e1e72e2e4c73c369a5cebc08cce2da3e8)와 [승인 화면](quickstart.md#주문-csv-가져오기)을 연결했습니다. 미리보기는 조회만 하고 승인 시 기존 적재 경로를 사용합니다.

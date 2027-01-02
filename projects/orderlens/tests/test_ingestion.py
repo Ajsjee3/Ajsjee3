@@ -79,3 +79,23 @@ def test_unexpected_failure_rolls_back_entire_batch(client, monkeypatch):
         client.post("/v1/ingestions", json={"rows": [order()]})
     assert client.get("/v1/quality").json()["runs"] == 0
     assert client.get("/v1/metrics", params={"as_of": AS_OF}).json()["summary"]["total_orders"] == 0
+
+
+def test_opt_in_outcomes_follow_input_order_and_keep_summary_compatible(client):
+    rows = [order(), order(amount_krw=-1), order(), order(amount_krw=500), order("B")]
+    response = client.post("/v1/ingestions?include_outcomes=true", json={"rows": rows})
+    response.raise_for_status()
+    summary = response.json()
+    assert summary.pop("outcomes") == [
+        "accepted", "schema_error", "duplicate", "revision_conflict", "accepted"
+    ]
+    assert (summary["accepted"], summary["duplicates"], summary["rejected"]) == (2, 1, 2)
+    assert [e["row_number"] for e in summary["errors"]] == [2, 4]
+    assert summary == client.get("/v1/runs/" + summary["run_id"]).json()
+    assert "outcomes" not in client.post("/v1/ingestions", json={"rows": rows}).json()
+
+
+def test_outcomes_respect_batch_limit_and_order(client):
+    rows = [order()] * 499 + [order("LAST")]
+    result = client.post("/v1/ingestions?include_outcomes=true", json={"rows": rows}).json()
+    assert result["outcomes"] == ["accepted"] + ["duplicate"] * 498 + ["accepted"]

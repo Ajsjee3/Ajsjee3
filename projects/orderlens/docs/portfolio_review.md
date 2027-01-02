@@ -1,5 +1,27 @@
 # OrderLens 누적 검토
 
+## 2027-01-02 · 0.18.1 · 승인 후 원본 행 확인
+
+시작 main [289713072bcf4e9dcbbbc213ac77fcef7cef41c7](https://github.com/Ajsjee3/Ajsjee3/commit/289713072bcf4e9dcbbbc213ac77fcef7cef41c7) · preparing · 열린 이슈·PR 없음. 지난 버전에서는 중복을 제외하면 요청 번호와 파일 번호가 달라져 거부된 주문을 찾기 어려웠습니다. 완료 기준은 중간에 다른 요청이 저장된 경우에도 원본 행별로 세 결과를 구분하고 기존 금액과 기본 API 응답을 보존하는 것입니다. [계획](../../../docs/development_plan.md) · [진행](progress.md)
+
+| 영역 | 판정과 근거 |
+|---|---|
+| 문제·사용자 흐름 | 합성 시연 완료. 미리보기 → 다른 창 승인 → 첫 창 승인에서 1행 저장·3행 충돌·4행 중복 확인. 기존 요약·지연 근거·초안 검토 유지 |
+| 출처·품질 | 부분 완료. [예제](../data/orders_sample.csv) 변형 4행과 합성 주문 309행 재현. 공개 GBP 거래 541,907행은 [기존 결과](../artifacts/retail_db_check.json) 확인. 실제 판매처 파일 미검증 |
+| API·DB | 이번 범위 완료. 요청 2번을 원본 3행에 연결. [회귀 검사](../tests/test_order_csv.py)에서 9,200원 보존. 기본 응답·이력 조회 유지, 500행 순서 확인. 동시에 쓰는 부하와 응답 유실은 미검증 |
+| 테스트·재현 | 로컬 완료. Linux · Python 3.12.16 · SQLite 3.55.0 · requirements.lock. Ruff, 212개 통과·의존성 경고 2개, 마이그레이션 4단계 왕복·실패 복구·SQLite 복원·HTTP 120건 8페이지 검증 |
+| 인증·권한·배포·복구 | 시작 main 완료. [#16](https://github.com/Ajsjee3/Ajsjee3/pull/16) [PostgreSQL 16.16 복원](https://github.com/Ajsjee3/Ajsjee3/actions/runs/53123748798/job/164504657943) 별도 DB 7개 테이블·모델·리비전·응답 6개 일치, 원본 보존·정리. [권한과 격리 배포](https://github.com/Ajsjee3/Ajsjee3/actions/runs/53123748798/job/164504657681) 마이그레이션·준비·401/403/200·조회·재시작·재적재 0·정리. 이번 변경의 원격 검증은 PR 참조. 실운영 미검증 |
+| 성능·검색 | 부분 완료. BM25 32문항 Top-1 0.625, 오인용 7건은 보완 필요. 비서 48문항의 범위 밖 수용 0건·과도한 보류 3건 유지. 실제 판매자 질문과 성능 재측정은 미실시 |
+| 문서·시연 | 합성 범위 완료. [두 창 실행법](quickstart.md#미리보기-후-다른-요청이-먼저-저장하면)과 로컬 Chromium·Uvicorn 대조. 390px에서 가로 넘침 없음. 고정 데모는 조회 전용 |
+| 기여·설명 | [기여 기록](../CONTRIBUTING.md)과 연습 분리. 본인 이해도 미평가. 실제 판매자 의견 미수집 |
+
+### 2027-01-02 비교
+
+두 main의 [README·실행 설정·소스·테스트 유무와 변경 링크](#현재-파일을-다시-읽은-비교)를 다시 확인하고 최근 변경 각각 3건을 읽었습니다. 두 경력은 오래된 본인 공개 진술입니다. 재직 여부를 독립 검증하지 않았고 당시 제출본인지도 확인되지 않았습니다. 외부 코드는 실행하지 않았습니다.
+
+- [6mini/sixat 전처리](https://github.com/6mini/sixat/blob/42510b6daa3548d6a43de4cd953d8e4882354086/airflow/preprocess.py) · [2022년 데이터 엔지니어 경력](https://yoonminlee.com/2022-retrospect). 금액·기간으로 행을 선별하지만 제외한 행의 위치나 자체 회귀 검사는 확인하기 어려웠습니다. 주문 파일에서는 선별 전 번호를 보존하고 별도로 제외 건수를 보여 줍니다.
+- [JaegeonYu/yesterday-s-Trip 리뷰 등록](https://github.com/JaegeonYu/yesterday-s-Trip/blob/6240d83c5943953750eda8f0e7fba96e62c20d90/src/main/java/com/trip/back/review/ReviewController.java) · [엠로 2024년 9월 경력](https://jaegeonyu.github.io/developer-portfolio/). 단일 등록은 생성 상태로 결과를 알립니다. 확인한 테스트는 컨텍스트 기동까지였습니다. 주문 묶음은 성공 응답 하나에 세 결과가 섞일 수 있어 API 순서·화면 문구·실제 DB 값을 함께 검사했습니다.
+
 ## 2027-01-01 · 0.18.0 · 주문 CSV 검토
 
 시작 main `e7cdbdf9dec4fb0eee71893dc90c1cdefe11091c`, preparing, 열린 이슈·PR 없음. 기존 JSON 적재는 제출 뒤에야 오류를 확인할 수 있었습니다. 이번 기준은 미리보기 중 쓰기 0건, 오류·충돌 시 화면 승인 차단, 승인 후 기존 API의 재검사와 비서 조회입니다. [계획](../../../docs/development_plan.md) · [진행](progress.md) · [검증](validation.md)
