@@ -197,8 +197,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         "/ingestions", tags=["ingestion"], dependencies=[Depends(require_ingestion)],
         responses={401: {"description": "인증 실패"}, 403: {"description": "적재 권한 없음"}},
     )
-    def ingest_orders(payload: IngestRequest, session: Db):
-        return ingest(session, payload.rows)
+    def ingest_orders(
+        payload: IngestRequest, session: Db,
+        include_outcomes: bool = Query(False, description="요청한 행 순서대로 처리 결과 포함"),
+    ):
+        """선택한 경우 저장 응답에만 outcomes를 추가합니다. 이력 조회에는 요약만 남습니다."""
+        return ingest(session, payload.rows, include_outcomes=include_outcomes)
 
     @router.get("/runs/{run_id}", tags=["ingestion"])
     def get_run(run_id: UUID, session: Db):

@@ -49,7 +49,9 @@ def run_summary(session: Session, run: IngestionRun) -> dict:
     }
 
 
-def ingest(session: Session, rows: list[dict]) -> dict:
+def ingest(session: Session, rows: list[dict], *, include_outcomes: bool = False) -> dict:
+    # 이 요청의 순서만 사용합니다. CSV 원본 번호와 주문 내용은 결과에 포함하지 않습니다.
+    outcomes = []
     run = IngestionRun(id=str(uuid4()), accepted=0, duplicates=0, rejected=0)
     with session.begin():
         session.add(run)
@@ -64,6 +66,7 @@ def ingest(session: Session, rows: list[dict]) -> dict:
                     for item in error.errors(include_input=False, include_url=False)
                 ]
                 reject(session, run, number, "schema_error", issues)
+                outcomes.append("schema_error")
                 continue
 
             digest = fingerprint(record)
@@ -81,6 +84,7 @@ def ingest(session: Session, rows: list[dict]) -> dict:
                         )
                         session.flush()
                     run.accepted += 1
+                    outcomes.append("accepted")
                     continue
                 except IntegrityError:
                     existing = existing_revision(session, record)
@@ -89,6 +93,7 @@ def ingest(session: Session, rows: list[dict]) -> dict:
 
             if existing.fingerprint == digest:
                 run.duplicates += 1
+                outcomes.append("duplicate")
             else:
                 reject(
                     session,
@@ -102,8 +107,11 @@ def ingest(session: Session, rows: list[dict]) -> dict:
                         }
                     ],
                 )
+                outcomes.append("revision_conflict")
         session.flush()
         result = run_summary(session, run)
+    if include_outcomes:
+        result["outcomes"] = outcomes
     return result
 
 

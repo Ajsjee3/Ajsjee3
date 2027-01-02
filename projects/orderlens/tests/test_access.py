@@ -25,6 +25,8 @@ def test_reader_can_inspect_but_cannot_change_orders(api):
     auth = {"X-API-Key": READER}
     data = {"rows": [order()]}
     assert api.post("/v1/ingestions", json=data, headers=auth).status_code == 403
+    url = "/v1/ingestions?include_outcomes=true"
+    assert api.post(url, json=data, headers=auth).status_code == 403
     assert api.post("/v1/ingestions/preview", headers=auth, content=b"bad").status_code == 403
     assert api.get("/v1/quality", headers=auth).json()["runs"] == 0
     run = api.post("/v1/ingestions", json=data, headers={"X-API-Key": WRITER})

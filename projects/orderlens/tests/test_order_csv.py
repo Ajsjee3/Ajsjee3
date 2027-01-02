@@ -120,3 +120,22 @@ def test_import_page_keeps_key_out_of_html_and_requests_local(client):
     assert "connect-src 'self'" in page.headers["Content-Security-Policy"]
     assert page.headers["Cache-Control"] == "no-store"
     assert 'href="/order-import"' in client.get("/assistant").text
+
+
+def test_approval_after_another_import_keeps_the_original_csv_positions(client):
+    sample = SAMPLE + FIRST.replace("0007", "0008").encode() + b"\n"
+    items = preview(client, sample).json()["items"]
+    new = [item for item in items if item["verdict"] == "new"]
+    # 다른 요청이 원본 3행을 다른 금액으로, 4행을 같은 금액으로 먼저 저장합니다.
+    other = [{**items[2]["order"], "amount_krw": 9200}, items[3]["order"]]
+    assert client.post("/v1/ingestions", json={"rows": other}).json()["accepted"] == 2
+    result = client.post(
+        "/v1/ingestions?include_outcomes=true", json={"rows": [item["order"] for item in new]}
+    ).json()
+    assert result["errors"][0]["row_number"] == 2
+    assert list(zip([item["number"] for item in new], result["outcomes"], strict=True)) == [
+        (1, "accepted"), (3, "revision_conflict"), (4, "duplicate")
+    ]
+    orders = client.get("/v1/orders").json()["orders"]
+    assert len(orders) == 3
+    assert next(o for o in orders if o["source"] == "market_b")["amount_krw"] == 9200
