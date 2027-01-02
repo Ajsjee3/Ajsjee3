@@ -6,6 +6,7 @@ import threading
 import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from urllib.parse import urlsplit
 
 import uvicorn
 from selenium import webdriver
@@ -17,6 +18,7 @@ from orderlens.config import Settings
 from orderlens.main import create_app
 from orderlens.migrations import upgrade_database
 from scripts.assistant_demo import demo_app
+from scripts.check_deployment import insert_before_approval, mixed_sample
 
 
 def verify_import(driver, wait, element, file):
@@ -55,6 +57,34 @@ def verify_import(driver, wait, element, file):
     element('[data-intent="drafts"]').click()
     wait.until(lambda _: len(driver.find_elements(By.CSS_SELECTOR, "textarea")) == 2)
     print("CSV browser OK: roles, errors blocked, mobile, approval, replay blocked, drafts")
+
+    element('a[href="/order-import"]').click()
+    writer = "local-test-import-key"
+    with TemporaryDirectory() as tmp:
+        mixed = Path(tmp) / "mixed.csv"
+        mixed.write_bytes(mixed_sample())
+        wait.until(lambda _: element("#file")).send_keys(str(mixed))
+        element("#key").send_keys(writer)
+        element("#preview").click()
+        wait.until(lambda _: "신규 3 · 중복 1" in element("#counts").text)
+        insert_before_approval(urlsplit(driver.current_url).port, writer, mixed.read_bytes())
+        element("#save").click()
+        wait.until(lambda _: "저장 1건 · 중복 1건 · 거부 1건" in element("#note").text)
+        assert "미리보기에서 중복 1건 제외" in element("#counts").text
+        rows = driver.find_elements(By.CSS_SELECTOR, "tbody tr")
+        assert [row.find_element(By.TAG_NAME, "td").text for row in rows] == ["1", "3", "4"]
+        assert [row.get_attribute("data-status") for row in rows] == [
+            "accepted", "revision_conflict", "duplicate"
+        ]
+        assert "버전 충돌" in rows[1].text and "먼저 저장된 값" in rows[1].text
+        assert not element("#key").get_attribute("value") and not element("#save").is_enabled()
+        assert driver.execute_script("return document.documentElement.scrollWidth <= window.innerWidth")
+        element("#key").send_keys(writer)
+        assert not element("#review").is_displayed()
+        element("#preview").click()
+        wait.until(lambda _: "충돌 1 · 오류 0" in element("#counts").text)
+        assert not element("#save").is_enabled()
+    print("CSV browser OK: original rows 1/3/4, partial save, key cleared, recheck blocked")
 
 
 def verify(url, *, importing=False):

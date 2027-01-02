@@ -29,6 +29,22 @@ def request(port, method, path, expected, key=None, payload=None):
         client.close()
 
 
+def mixed_sample():
+    # 앞선 승인 검사와 주문 번호가 겹치지 않게 합니다.
+    sample = (ROOT / "data/orders_sample.csv").read_bytes().replace(b"0007", b"0017")
+    return sample + sample.splitlines()[1].replace(b"0017", b"0018") + b"\n"
+
+
+def insert_before_approval(port, writer, sample):
+    preview = request(port, "POST", "/v1/ingestions/preview", 200, writer, sample)
+    new = [item for item in preview["items"] if item["verdict"] == "new"]
+    assert [item["number"] for item in new] == [1, 3, 4]
+    rows = [item["order"] for item in new]
+    other = [{**rows[1], "amount_krw": 9200}, rows[2]]
+    assert request(port, "POST", "/v1/ingestions", 200, writer, {"rows": other})["accepted"] == 2
+    return rows
+
+
 def check_csv(port, reader, writer):
     path = "/v1/ingestions/preview"
     sample = (ROOT / "data/orders_sample.csv").read_bytes()
@@ -42,6 +58,17 @@ def check_csv(port, reader, writer):
     assert request(port, "POST", "/v1/ingestions", 200, writer, {"rows": rows})["accepted"] == 2
     assert request(port, "POST", path, 200, writer, sample)["counts"]["duplicate"] == 3
     print("CSV OK: 401, 403, no run on preview, 2 inserted, 3 duplicates after approval")
+
+    sample = mixed_sample()
+    rows = insert_before_approval(port, writer, sample)
+    url = "/v1/ingestions?include_outcomes=true"
+    request(port, "POST", url, 403, reader, {"rows": rows})
+    result = request(port, "POST", url, 200, writer, {"rows": rows})
+    assert result["outcomes"] == ["accepted", "revision_conflict", "duplicate"]
+    assert result["errors"][0]["row_number"] == 2
+    stored = sample.replace(b"15000", b"9200")
+    assert request(port, "POST", path, 200, writer, stored)["counts"]["duplicate"] == 4
+    print("CSV outcomes OK: inserted 1, conflict 3 kept 9200, duplicate 4")
 
 
 def main():
